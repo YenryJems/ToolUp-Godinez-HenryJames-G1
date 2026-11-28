@@ -4,13 +4,12 @@ from django.contrib import admin
 from django.contrib.staticfiles.views import serve as staticfiles_serve
 from django.urls import include, path, re_path
 
-from accounts.views import (
+from accounts.views import HomeView
+from bookings.views import BookingCreateView, BookingDetailView
+from reviews.views import ReviewCreateView
+from services.views import ServiceDirectoryView
+from technicians.views import (
     AdminVerificationQueueView,
-    BookingCreateView,
-    BookingDetailView,
-    HomeView,
-    ReviewCreateView,
-    ServiceDirectoryView,
     TechnicianPublicProfileView,
     TechnicianServiceOptionsView,
     TechnicianVerificationUploadView,
