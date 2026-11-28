@@ -1,26 +1,26 @@
 {% extends "dashboard_base.html" %}
 
-{% block title %}Edit Profile | ToolUp{% endblock %}
+{% block title %}Edit Account | ToolUp{% endblock %}
 {% block topbar_subtitle %}Account Settings{% endblock %}
-{% block topbar_title %}Edit My Profile{% endblock %}
+{% block topbar_title %}Edit Account Details{% endblock %}
 
 {% block dashboard_content %}
 <div class="row justify-content-center">
   <div class="col-lg-7">
     <div class="tu-card p-4 p-md-5">
-      <h2 class="h5 fw-bold mb-1">Update Profile Details</h2>
+      <h2 class="h5 fw-bold mb-1">Update Account Information</h2>
       <p class="small text-muted mb-4">Keep your name, email, and contact number accurate for Cebu City bookings.</p>
 
       <form method="post" novalidate data-submit-guard>
         {% csrf_token %}
         {% if form.non_field_errors %}
-          <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+          <div class="alert alert-danger small py-2">{{ form.non_field_errors }}</div>
         {% endif %}
 
         <div class="row g-3">
           {% for field in form %}
             <div class="{% if field.name == 'first_name' or field.name == 'last_name' %}col-md-6{% else %}col-12{% endif %}">
-              <label for="{{ field.id_for_label }}" class="form-label small fw-semibold">
+              <label for="{{ field.id_for_label }}" class="form-label small fw-medium mb-1">
                 {{ field.label }}
                 {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
               </label>
@@ -36,8 +36,8 @@
         </div>
 
         <div class="d-flex gap-2 mt-4 pt-3 border-top">
-          <button type="submit" class="btn btn-dark px-4 fw-semibold" data-loading-text="Saving...">Save Changes</button>
-          <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary">Cancel</a>
+          <button type="submit" class="btn btn-dark px-4" data-loading-text="Saving...">Save Changes</button>
+          <a href="{% url 'accounts:profile' %}" class="btn tu-btn-ghost">Cancel</a>
         </div>
       </form>
     </div>

@@ -2,22 +2,25 @@
 
 {% block app_shell %}
 <div class="tu-shell">
-  <!-- Desktop Sidebar -->
+  <!-- Minimalist White Desktop Sidebar -->
   <aside class="tu-sidebar d-none d-lg-flex p-3">
     {% include "components/_sidebar.html" %}
   </aside>
 
-  <!-- Mobile Offcanvas Sidebar -->
+  <!-- Minimalist White Mobile Offcanvas Sidebar -->
   <div
-    class="offcanvas offcanvas-start text-light d-lg-none"
+    class="offcanvas offcanvas-start bg-white d-lg-none"
     tabindex="-1"
     id="toolupMobileSidebar"
     aria-labelledby="toolupMobileSidebarLabel"
-    style="width: 270px; background-color: var(--tu-red-dark);"
+    style="width: 268px;"
   >
-    <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
-      <h5 class="offcanvas-title fw-bold" id="toolupMobileSidebarLabel">ToolUp Menu</h5>
-      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    <div class="offcanvas-header border-bottom py-3">
+      <div class="d-flex align-items-center gap-2" id="toolupMobileSidebarLabel">
+        <span class="tu-brand-mark"><i class="bi bi-tools"></i></span>
+        <span class="fw-bold text-dark">ToolUp</span>
+      </div>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column p-3">
       {% include "components/_sidebar.html" %}
@@ -26,10 +29,10 @@
 
   <!-- Main Workspace -->
   <div class="tu-shell-main">
-    <header class="tu-shell-topbar px-3 px-lg-4 py-3 d-flex align-items-center justify-content-between gap-3 shadow-sm">
-      <div class="d-flex align-items-center gap-2">
+    <header class="tu-shell-topbar px-3 px-lg-4 py-2 d-flex align-items-center justify-content-between gap-3">
+      <div class="d-flex align-items-center gap-3">
         <button
-          class="btn btn-outline-light btn-sm d-lg-none"
+          class="btn btn-sm text-white border border-light border-opacity-25 d-lg-none"
           type="button"
           data-bs-toggle="offcanvas"
           data-bs-target="#toolupMobileSidebar"
@@ -39,24 +42,26 @@
           <i class="bi bi-list fs-5"></i>
         </button>
         <div>
-          <div class="small text-white text-opacity-75">{% block topbar_subtitle %}ToolUp Cebu City Workspace{% endblock %}</div>
-          <h1 class="h5 fw-bold text-white mb-0">{% block topbar_title %}Dashboard{% endblock %}</h1>
+          <div class="text-white text-opacity-75" style="font-size: 0.74rem; font-weight: 500;">
+            {% block topbar_subtitle %}ToolUp Cebu City Workspace{% endblock %}
+          </div>
+          <h1 class="h6 fw-bold text-white mb-0">{% block topbar_title %}Dashboard{% endblock %}</h1>
         </div>
       </div>
 
       <div class="d-flex align-items-center gap-2">
-        <a href="{% url 'directory' %}" class="btn btn-warning btn-sm fw-semibold d-none d-sm-inline-flex align-items-center gap-1">
+        <a href="{% url 'directory' %}" class="btn btn-warning btn-sm d-none d-sm-inline-flex align-items-center gap-1">
           <i class="bi bi-search"></i> Directory
         </a>
-        <a href="{% url 'accounts:profile' %}" class="btn btn-light btn-sm d-inline-flex align-items-center gap-2">
-          <span class="badge bg-danger">{{ user.get_role_display }}</span>
-          <span class="fw-semibold text-dark d-none d-md-inline">{{ user.username }}</span>
+        <a href="{% url 'accounts:profile' %}" class="tu-header-chip text-decoration-none d-inline-flex align-items-center gap-2">
+          <span class="badge rounded-pill bg-white text-danger fw-semibold">{{ user.get_role_display }}</span>
+          <span class="d-none d-md-inline">{{ user.username }}</span>
         </a>
       </div>
     </header>
 
     <main class="p-3 p-lg-4 flex-grow-1">
-      <div class="container-fluid px-0" style="max-width: 1200px;">
+      <div class="container-fluid px-0" style="max-width: 1180px;">
         {% include "components/_alerts.html" %}
         {% block dashboard_content %}{% endblock %}
       </div>

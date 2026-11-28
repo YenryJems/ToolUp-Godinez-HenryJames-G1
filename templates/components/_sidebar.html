@@ -1,57 +1,65 @@
 {% with current_url=request.resolver_match.url_name %}
 <div class="d-flex flex-column h-100">
-  <a href="{% url 'home' %}" class="text-decoration-none text-white fw-bold fs-5 tu-brand mb-4 px-2">
+  <a href="{% url 'home' %}" class="tu-brand text-dark fw-bold fs-6 mb-4 px-2 pt-1">
     <span class="tu-brand-mark"><i class="bi bi-tools" aria-hidden="true"></i></span>
     <span>ToolUp</span>
-    <span class="badge bg-warning text-dark fs-6" style="font-size: 0.7rem !important;">Cebu</span>
+    <span class="badge rounded-pill fw-semibold" style="background: var(--tu-red-soft); color: var(--tu-red); font-size: 0.68rem;">
+      Cebu City
+    </span>
   </a>
 
-  <div class="small text-uppercase text-secondary fw-semibold px-2 mb-2" style="letter-spacing: 0.06em; font-size: 0.72rem;">
-    Workspace
-  </div>
+  <div class="tu-sidebar-section">Navigation</div>
 
   <nav class="d-flex flex-column gap-1 mb-4">
-    <a href="{% url 'directory' %}" class="tu-sidebar-link {% if current_url == 'directory' %}active{% endif %}">
-      <i class="bi bi-search"></i> Service Providers
-    </a>
-
     {% if user.is_admin_role %}
       <a href="{% url 'accounts:admin_dashboard' %}" class="tu-sidebar-link {% if current_url == 'admin_dashboard' %}active{% endif %}">
-        <i class="bi bi-speedometer2"></i> Admin Console
+        <i class="bi bi-grid-1x2"></i> Admin Overview
       </a>
-      <a href="{% url 'admin_verification_queue' %}" class="tu-sidebar-link {% if current_url == 'admin_verification_queue' %}active{% endif %}">
+      <a href="{% url 'admin_verification_queue' %}" class="tu-sidebar-link {% if current_url == 'admin_verification_queue' or current_url == 'document_preview' %}active{% endif %}">
         <i class="bi bi-patch-check"></i> Verification Queue
       </a>
     {% elif user.is_technician %}
       <a href="{% url 'accounts:technician_dashboard' %}" class="tu-sidebar-link {% if current_url == 'technician_dashboard' %}active{% endif %}">
-        <i class="bi bi-speedometer2"></i> Service Provider Dashboard
+        <i class="bi bi-grid-1x2"></i> Provider Dashboard
       </a>
       <a href="{% url 'technician_profile_edit' %}" class="tu-sidebar-link {% if current_url == 'technician_profile_edit' %}active{% endif %}">
         <i class="bi bi-sliders"></i> Service Options
       </a>
-      <a href="{% url 'technician_verification' %}" class="tu-sidebar-link {% if current_url == 'technician_verification' %}active{% endif %}">
+      <a href="{% url 'technician_verification' %}" class="tu-sidebar-link {% if current_url == 'technician_verification' or current_url == 'document_preview' %}active{% endif %}">
         <i class="bi bi-file-earmark-check"></i> Verification Docs
       </a>
     {% else %}
       <a href="{% url 'accounts:client_dashboard' %}" class="tu-sidebar-link {% if current_url == 'client_dashboard' %}active{% endif %}">
-        <i class="bi bi-speedometer2"></i> Client Dashboard
+        <i class="bi bi-grid-1x2"></i> Client Dashboard
       </a>
     {% endif %}
 
+    <a href="{% url 'directory' %}" class="tu-sidebar-link {% if current_url == 'directory' %}active{% endif %}">
+      <i class="bi bi-search"></i> Service Providers
+    </a>
     <a href="{% url 'accounts:profile' %}" class="tu-sidebar-link {% if current_url == 'profile' or current_url == 'profile_edit' %}active{% endif %}">
-      <i class="bi bi-person-circle"></i> My Profile
+      <i class="bi bi-person"></i> Account Settings
     </a>
   </nav>
 
-  <div class="mt-auto pt-3 border-top border-secondary border-opacity-25">
-    <div class="px-2 mb-3">
-      <div class="text-white fw-semibold small text-truncate">{{ user.get_full_name|default:user.username }}</div>
-      <div class="text-secondary small text-truncate">{{ user.email }}</div>
+  <div class="mt-auto pt-3 border-top">
+    <div class="p-2 rounded-3 mb-2 d-flex align-items-center gap-2" style="background: var(--tu-canvas);">
+      <div class="tu-avatar" style="width: 34px; height: 34px; font-size: 0.78rem; border-radius: 0.5rem;">
+        {{ user.first_name|slice:":1"|default:user.username|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}
+      </div>
+      <div class="min-w-0 flex-grow-1">
+        <div class="fw-semibold text-dark text-truncate" style="font-size: 0.82rem;">
+          {{ user.get_full_name|default:user.username }}
+        </div>
+        <div class="text-muted text-truncate" style="font-size: 0.72rem;">
+          {{ user.get_role_display }}
+        </div>
+      </div>
     </div>
     <form method="post" action="{% url 'accounts:logout' %}">
       {% csrf_token %}
-      <button type="submit" class="btn btn-outline-light btn-sm w-100 d-flex align-items-center justify-content-center gap-2">
-        <i class="bi bi-box-arrow-right"></i> Logout
+      <button type="submit" class="btn tu-btn-ghost btn-sm w-100 d-flex align-items-center justify-content-center gap-2">
+        <i class="bi bi-box-arrow-right"></i> Sign Out
       </button>
     </form>
   </div>

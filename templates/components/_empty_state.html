@@ -1,10 +1,10 @@
-<div class="tu-card p-5 text-center">
-  <div class="mb-3 text-muted">
-    <i class="bi {{ icon|default:'bi-inbox' }} fs-1" aria-hidden="true"></i>
+<div class="tu-card p-5 text-center border-0" style="background: var(--tu-canvas);">
+  <div class="tu-icon-box tu-icon-red mx-auto mb-3" style="width: 44px; height: 44px; font-size: 1.15rem;">
+    <i class="bi {{ icon|default:'bi-inbox' }}" aria-hidden="true"></i>
   </div>
-  <h3 class="h5 fw-bold mb-2">{{ title }}</h3>
-  <p class="text-muted small mb-4 mx-auto" style="max-width: 440px;">{{ message }}</p>
+  <h3 class="h6 fw-bold mb-1">{{ title }}</h3>
+  <p class="text-muted small mb-3 mx-auto" style="max-width: 420px;">{{ message }}</p>
   {% if cta_url %}
-    <a href="{% url cta_url %}" class="btn btn-dark btn-sm px-4">{{ cta_label|default:"Continue" }}</a>
+    <a href="{% url cta_url %}" class="btn btn-dark btn-sm px-3">{{ cta_label|default:"Continue" }}</a>
   {% endif %}
 </div>

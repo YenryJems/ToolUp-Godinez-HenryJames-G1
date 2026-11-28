@@ -1,8 +1,8 @@
 {% extends "dashboard_base.html" %}
 
 {% block title %}Review Booking #{{ booking.id }} | ToolUp{% endblock %}
-{% block topbar_subtitle %}Client Feedback{% endblock %}
-{% block topbar_title %}Review Your Completed Service{% endblock %}
+{% block topbar_subtitle %}Service Feedback{% endblock %}
+{% block topbar_title %}Rate Completed Service{% endblock %}
 
 {% block dashboard_content %}
 <div class="row justify-content-center">
@@ -19,7 +19,7 @@
         {% csrf_token %}
 
         <div class="mb-4" data-star-picker>
-          <label class="form-label small fw-semibold d-block">Your Rating <span class="text-danger">*</span></label>
+          <label class="form-label small fw-medium d-block mb-1">Star Rating <span class="text-danger">*</span></label>
           <input type="hidden" name="rating" value="5">
           <div class="d-flex align-items-center gap-1">
             {% for i in "12345" %}
@@ -37,7 +37,7 @@
         </div>
 
         <div class="mb-4">
-          <label for="id_comment" class="form-label small fw-semibold">
+          <label for="id_comment" class="form-label small fw-medium mb-1">
             Review Comment <span class="text-danger">*</span>
           </label>
           <textarea
@@ -45,16 +45,16 @@
             name="comment"
             rows="4"
             class="form-control"
-            placeholder="Share punctuality, workmanship, and professionalism to help other Cebu City homeowners..."
+            placeholder="Share punctuality, workmanship, and professionalism to help other Cebu City clients..."
             required
           ></textarea>
         </div>
 
         <div class="d-flex gap-2 pt-3 border-top">
-          <button type="submit" class="btn btn-warning btn-lg fw-semibold px-4" data-loading-text="Publishing...">
+          <button type="submit" class="btn btn-warning btn-lg px-4" data-loading-text="Publishing...">
             Publish Review
           </button>
-          <a href="{% url 'booking_detail' booking.id %}" class="btn btn-outline-secondary btn-lg">Cancel</a>
+          <a href="{% url 'booking_detail' booking.id %}" class="btn tu-btn-ghost btn-lg">Cancel</a>
         </div>
       </form>
     </div>

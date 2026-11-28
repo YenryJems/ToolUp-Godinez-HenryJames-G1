@@ -1,13 +1,13 @@
 <nav class="navbar navbar-expand-lg navbar-dark tu-navbar sticky-top">
-  <div class="container py-1">
-    <a class="navbar-brand fw-bold tu-brand" href="{% url 'home' %}">
+  <div class="container" style="max-width: 1160px;">
+    <a class="navbar-brand fw-bold text-white tu-brand" href="{% url 'home' %}">
       <span class="tu-brand-mark"><i class="bi bi-tools" aria-hidden="true"></i></span>
       <span>ToolUp</span>
-      <span class="badge bg-warning text-dark fw-semibold">Cebu City</span>
+      <span class="tu-header-chip ms-1">Cebu City</span>
     </a>
 
     <button
-      class="navbar-toggler border-0"
+      class="navbar-toggler border-0 shadow-none"
       type="button"
       data-bs-toggle="collapse"
       data-bs-target="#toolupNavbar"
@@ -19,26 +19,29 @@
     </button>
 
     <div class="collapse navbar-collapse" id="toolupNavbar">
-      <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-lg-1">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-lg-1">
+        {% if not user.is_authenticated %}
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}">
+              Overview
+            </a>
+          </li>
+        {% endif %}
         <li class="nav-item">
-          <a class="nav-link {% if request.resolver_match.url_name == 'directory' %}active fw-semibold{% endif %}" href="{% url 'directory' %}">
-            <i class="bi bi-search me-1" aria-hidden="true"></i>Service Providers
+          <a class="nav-link {% if request.resolver_match.url_name == 'directory' %}active{% endif %}" href="{% url 'directory' %}">
+            Service Providers
           </a>
         </li>
         {% if user.is_authenticated %}
           <li class="nav-item">
             <a class="nav-link" href="{% url 'accounts:dashboard' %}">
-              <i class="bi bi-grid-1x2 me-1" aria-hidden="true"></i>My Dashboard
+              Dashboard
             </a>
           </li>
           <li class="nav-item">
             <a class="nav-link" href="{% url 'accounts:profile' %}">
-              <i class="bi bi-person-circle me-1" aria-hidden="true"></i>Profile
+              Profile
             </a>
-          </li>
-        {% else %}
-          <li class="nav-item">
-            <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active fw-semibold{% endif %}" href="{% url 'home' %}">Home</a>
           </li>
         {% endif %}
       </ul>
@@ -46,23 +49,29 @@
       <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
         {% if user.is_authenticated %}
           <li class="nav-item">
-            <span class="navbar-text text-light small me-1">
-              <strong>{{ user.username }}</strong>
-              <span class="badge bg-secondary ms-1">{{ user.get_role_display }}</span>
-            </span>
+            <a href="{% url 'accounts:profile' %}" class="tu-header-chip text-decoration-none d-inline-flex align-items-center gap-2">
+              <span class="badge rounded-pill bg-white text-danger fw-semibold">{{ user.get_role_display }}</span>
+              <span>{{ user.username }}</span>
+            </a>
           </li>
           <li class="nav-item">
             <form method="post" action="{% url 'accounts:logout' %}" class="d-inline">
               {% csrf_token %}
-              <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+              <button type="submit" class="btn btn-sm text-white border border-light border-opacity-50 px-3">
+                Logout
+              </button>
             </form>
           </li>
         {% else %}
           <li class="nav-item">
-            <a class="btn btn-outline-light btn-sm px-3" href="{% url 'accounts:login' %}">Login</a>
+            <a class="btn btn-sm text-white border border-light border-opacity-50 px-3" href="{% url 'accounts:login' %}">
+              Sign In
+            </a>
           </li>
           <li class="nav-item">
-            <a class="btn btn-warning btn-sm fw-semibold px-3" href="{% url 'accounts:register' %}">Get Started</a>
+            <a class="btn btn-warning btn-sm px-3" href="{% url 'accounts:register' %}">
+              Get Started
+            </a>
           </li>
         {% endif %}
       </ul>

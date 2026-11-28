@@ -14,15 +14,15 @@
     <div class="tu-card p-4 p-md-5">
       <h1 class="h4 fw-bold mb-1">Request a Service Visit</h1>
       <p class="small text-muted mb-4">
-        Pick a date to load live available 2-hour slots. Already reserved slots are disabled and protected at the database level.
+        Select a date to view live 2-hour slots. Reserved slots are disabled automatically to prevent double-booking.
       </p>
 
       <form method="post" data-submit-guard>
         {% csrf_token %}
 
         <div class="mb-4">
-          <label for="id_service_date" class="form-label small fw-semibold">
-            1. Select Service Date <span class="text-danger">*</span>
+          <label for="id_service_date" class="form-label small fw-medium mb-1">
+            1. Service Date <span class="text-danger">*</span>
           </label>
           <input
             type="date"
@@ -38,8 +38,8 @@
         </div>
 
         <div class="mb-4">
-          <label class="form-label small fw-semibold">
-            2. Choose an Available Time Slot <span class="text-danger">*</span>
+          <label class="form-label small fw-medium mb-2">
+            2. Available Time Slot <span class="text-danger">*</span>
           </label>
           <div id="slot-picker-container">
             {% include "components/_slot_picker.html" %}
@@ -48,7 +48,7 @@
 
         <div class="row g-3 mb-4">
           <div class="col-md-5">
-            <label for="id_barangay" class="form-label small fw-semibold">
+            <label for="id_barangay" class="form-label small fw-medium mb-1">
               3. Cebu City Barangay <span class="text-danger">*</span>
             </label>
             <select id="id_barangay" name="barangay" class="form-select" required>
@@ -61,7 +61,7 @@
             </select>
           </div>
           <div class="col-md-7">
-            <label for="id_service_address" class="form-label small fw-semibold">
+            <label for="id_service_address" class="form-label small fw-medium mb-1">
               Street Address & Landmark <span class="text-danger">*</span>
             </label>
             <input
@@ -76,50 +76,50 @@
         </div>
 
         <div class="mb-4">
-          <label for="id_issue_description" class="form-label small fw-semibold">
-            4. Describe the Household Issue <span class="text-danger">*</span>
+          <label for="id_issue_description" class="form-label small fw-medium mb-1">
+            4. Issue Description <span class="text-danger">*</span>
           </label>
           <textarea
             id="id_issue_description"
             name="issue_description"
             rows="4"
             class="form-control"
-            placeholder="Describe what needs repair so the technician brings the right tools..."
+            placeholder="Describe what needs attention so the service provider brings the right tools..."
             required
           ></textarea>
         </div>
 
-        <div class="d-flex gap-2 pt-3 border-top">
-          <button type="submit" class="btn btn-warning btn-lg fw-semibold px-4" data-loading-text="Submitting...">
+        <div class="d-flex flex-wrap gap-2 pt-3 border-top">
+          <button type="submit" class="btn btn-warning btn-lg px-4" data-loading-text="Submitting...">
             <i class="bi bi-calendar-check me-1"></i>Confirm Booking Request
           </button>
-          <a href="{% url 'technician_detail' technician.id %}" class="btn btn-outline-secondary btn-lg">Cancel</a>
+          <a href="{% url 'technician_detail' technician.id %}" class="btn tu-btn-ghost btn-lg">Cancel</a>
         </div>
       </form>
     </div>
   </div>
 
   <div class="col-lg-4">
-    <div class="tu-card p-4 sticky-top" style="top: 84px;">
-      <div class="small text-uppercase text-muted fw-semibold mb-3">Selected Service Provider</div>
+    <div class="tu-card p-4 sticky-top" style="top: 80px;">
+      <div class="small text-uppercase text-muted fw-semibold mb-3" style="font-size: 0.72rem; letter-spacing: 0.06em;">Selected Provider</div>
       <div class="d-flex align-items-center gap-3 mb-3">
         <div class="tu-avatar">{{ technician.initials }}</div>
         <div>
-          <div class="fw-bold">{{ technician.full_name }}</div>
+          <div class="fw-bold text-dark">{{ technician.full_name }}</div>
           <div class="small text-muted">{{ technician.category_name }} &middot; Brgy. {{ technician.barangay }}</div>
         </div>
       </div>
       <div class="d-flex justify-content-between py-2 border-top small">
         <span class="text-muted">Hourly Rate</span>
-        <strong>PHP {{ technician.hourly_rate }}/hr</strong>
+        <strong class="text-dark">PHP {{ technician.hourly_rate }}/hr</strong>
       </div>
       <div class="d-flex justify-content-between py-2 border-top small">
         <span class="text-muted">Rating</span>
-        <strong><i class="bi bi-star-fill text-warning me-1"></i>{{ technician.avg_rating }} ({{ technician.review_count }})</strong>
+        <strong class="text-dark"><i class="bi bi-star-fill text-warning me-1"></i>{{ technician.avg_rating }} ({{ technician.review_count }})</strong>
       </div>
-      <div class="alert alert-light border small mt-3 mb-0">
-        <i class="bi bi-shield-check text-success me-1"></i>
-        Your booking starts as <strong>PENDING</strong> until {{ technician.full_name }} accepts it.
+      <div class="p-3 rounded-3 border small mt-3" style="background: var(--tu-canvas);">
+        <i class="bi bi-shield-check text-danger me-1"></i>
+        Starts as <strong>PENDING</strong> until {{ technician.full_name }} confirms the visit.
       </div>
     </div>
   </div>

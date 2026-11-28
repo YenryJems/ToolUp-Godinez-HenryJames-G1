@@ -1,28 +1,33 @@
 <tr>
-  <td class="fw-semibold">#{{ booking.id }}</td>
+  <td class="fw-semibold text-muted">#{{ booking.id }}</td>
   <td>
     {% if role_view == "technician" %}
-      <div class="fw-semibold">{{ booking.client_name }}</div>
+      <div class="fw-semibold text-dark">{{ booking.client_name }}</div>
       <div class="small text-muted">{{ booking.client_contact }}</div>
+    {% elif role_view == "admin" %}
+      <div class="fw-semibold text-dark">{{ booking.client_name }} &rarr; {{ booking.technician_name }}</div>
+      <div class="small text-muted">{{ booking.category_name }} &middot; Brgy. {{ booking.technician_barangay }}</div>
     {% else %}
-      <div class="fw-semibold">{{ booking.technician_name }}</div>
+      <a href="{% url 'technician_detail' booking.technician_id %}" class="fw-semibold text-dark text-decoration-none">
+        {{ booking.technician_name }}
+      </a>
       <div class="small text-muted">{{ booking.category_name }} &middot; Brgy. {{ booking.technician_barangay }}</div>
     {% endif %}
   </td>
   <td>
-    <div class="fw-semibold small">{{ booking.service_date }}</div>
+    <div class="fw-medium text-dark small">{{ booking.service_date }}</div>
     <div class="small text-muted">{{ booking.time_slot_label }}</div>
   </td>
   <td class="small text-muted" style="max-width: 240px;">
-    <div class="text-truncate">{{ booking.issue_description }}</div>
-    <div class="text-truncate opacity-75"><i class="bi bi-geo-alt me-1"></i>{{ booking.service_address }}</div>
+    <div class="text-truncate text-dark">{{ booking.issue_description }}</div>
+    <div class="text-truncate"><i class="bi bi-geo-alt text-danger me-1"></i>{{ booking.service_address }}</div>
   </td>
   <td>
     <span class="tu-status tu-status-{{ booking.status|lower }}">{{ booking.status }}</span>
   </td>
   <td class="text-end">
     <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
-      <a href="{% url 'booking_detail' booking.id %}" class="btn btn-outline-dark btn-sm">Details</a>
+      <a href="{% url 'booking_detail' booking.id %}" class="btn tu-btn-ghost btn-sm">Details</a>
 
       {% if role_view == "technician" %}
         {% if booking.status == "PENDING" %}
@@ -30,31 +35,31 @@
             {% csrf_token %}
             <input type="hidden" name="action" value="accept">
             <input type="hidden" name="next" value="dashboard">
-            <button type="submit" class="btn btn-success btn-sm">Accept</button>
+            <button type="submit" class="btn btn-dark btn-sm">Accept</button>
           </form>
           <form method="post" action="{% url 'booking_detail' booking.id %}" class="d-inline">
             {% csrf_token %}
             <input type="hidden" name="action" value="decline">
             <input type="hidden" name="next" value="dashboard">
-            <button type="submit" class="btn btn-outline-danger btn-sm">Decline</button>
+            <button type="submit" class="btn tu-btn-ghost btn-sm text-danger">Decline</button>
           </form>
         {% elif booking.status == "ACCEPTED" %}
           <form method="post" action="{% url 'booking_detail' booking.id %}" class="d-inline">
             {% csrf_token %}
             <input type="hidden" name="action" value="complete">
             <input type="hidden" name="next" value="dashboard">
-            <button type="submit" class="btn btn-primary btn-sm">Complete</button>
+            <button type="submit" class="btn btn-warning btn-sm">Complete</button>
           </form>
         {% endif %}
-      {% else %}
+      {% elif role_view == "client" %}
         {% if booking.status == "COMPLETED" and not booking.has_review %}
-          <a href="{% url 'review_create' booking.id %}" class="btn btn-warning btn-sm fw-semibold">Review</a>
+          <a href="{% url 'review_create' booking.id %}" class="btn btn-warning btn-sm">Review</a>
         {% elif booking.status == "PENDING" or booking.status == "ACCEPTED" %}
           <form method="post" action="{% url 'booking_detail' booking.id %}" class="d-inline">
             {% csrf_token %}
             <input type="hidden" name="action" value="cancel">
             <input type="hidden" name="next" value="dashboard">
-            <button type="submit" class="btn btn-outline-danger btn-sm">Cancel</button>
+            <button type="submit" class="btn tu-btn-ghost btn-sm text-danger">Cancel</button>
           </form>
         {% endif %}
       {% endif %}

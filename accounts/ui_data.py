@@ -64,7 +64,7 @@ def ensure_technician_profile(user) -> TechnicianProfile:
         defaults={
             "category": default_category,
             "barangay": CEBU_CITY_BARANGAY_NAMES[35],  # Lahug
-            "bio": "Local Cebu City handyman ready to configure trade specialties and verification documents.",
+            "bio": "Local Cebu City service provider ready to configure trade specialties and verification documents.",
             "hourly_rate": Decimal("450.00"),
             "is_accepting_bookings": True,
             "is_verified": False,
@@ -144,15 +144,32 @@ def serialize_booking(booking: Booking) -> dict:
 
 
 def serialize_document(doc: VerificationDocument) -> dict:
-    """Serialize a VerificationDocument instance into template context fields."""
+    """Serialize a VerificationDocument instance safely for both Service Providers and Clients."""
     tech = doc.technician
+    owner = doc.user or (tech.user if tech else None)
     file_name = doc.file_path.name.rsplit("/", 1)[-1] if doc.file_path else "uploaded_file"
+    if tech is not None:
+        owner_name = tech.user.get_full_name().strip() or tech.user.username
+        category_name = tech.category.name
+        barangay = tech.barangay
+        technician_id = tech.pk
+    elif owner is not None:
+        owner_name = owner.get_full_name().strip() or owner.username
+        category_name = owner.get_role_display()
+        barangay = owner.barangay or "Cebu City"
+        technician_id = None
+    else:
+        owner_name = "Unknown User"
+        category_name = "Unassigned"
+        barangay = "Cebu City"
+        technician_id = None
+
     return {
         "id": doc.pk,
-        "technician_id": tech.pk,
-        "technician_name": tech.user.get_full_name().strip() or tech.user.username,
-        "category_name": tech.category.name,
-        "barangay": tech.barangay,
+        "technician_id": technician_id,
+        "technician_name": owner_name,
+        "category_name": category_name,
+        "barangay": barangay,
         "document_type": doc.document_type,
         "document_label": doc.get_document_type_display(),
         "file_name": file_name,
@@ -164,8 +181,10 @@ def serialize_document(doc: VerificationDocument) -> dict:
 
 def serialize_review(review: Review) -> dict:
     """Serialize a Review instance into template context fields."""
+    author = review.client or review.reviewer
+    author_name = (author.get_full_name().strip() or author.username) if author else "Verified User"
     return {
-        "client_name": review.client.get_full_name().strip() or review.client.username,
+        "client_name": author_name,
         "rating": review.rating,
         "comment": review.comment,
         "created_at": timezone.localtime(review.created_at).strftime("%b %d, %Y"),

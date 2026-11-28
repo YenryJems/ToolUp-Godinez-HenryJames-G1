@@ -17,11 +17,11 @@
           class="tu-slot-card w-100 {% if slot.is_taken %}is-taken{% endif %}"
         >
           <div class="d-flex justify-content-between align-items-center">
-            <span class="fw-semibold small">{{ slot.label }}</span>
+            <span class="fw-semibold small text-dark">{{ slot.label }}</span>
             {% if slot.is_taken %}
-              <span class="badge bg-secondary-subtle text-secondary">Booked</span>
+              <span class="tu-status tu-status-missing">Booked</span>
             {% else %}
-              <span class="badge bg-success-subtle text-success">Open</span>
+              <span class="tu-status tu-status-approved">Open</span>
             {% endif %}
           </div>
           <span class="small text-muted">

@@ -2,20 +2,20 @@
   <div class="mb-3">
     {% for message in messages %}
       <div
-        class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show shadow-sm border-0 d-flex align-items-center gap-2"
+        class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'secondary' }}{% endif %} alert-dismissible fade show bg-white border shadow-xs d-flex align-items-center gap-2 py-2 px-3 small"
         role="alert"
       >
         {% if message.tags == 'success' %}
-          <i class="bi bi-check-circle-fill"></i>
+          <i class="bi bi-check-circle-fill text-success"></i>
         {% elif message.tags == 'error' %}
-          <i class="bi bi-exclamation-octagon-fill"></i>
+          <i class="bi bi-exclamation-circle-fill text-danger"></i>
         {% elif message.tags == 'warning' %}
-          <i class="bi bi-exclamation-triangle-fill"></i>
+          <i class="bi bi-exclamation-triangle-fill text-warning"></i>
         {% else %}
-          <i class="bi bi-info-circle-fill"></i>
+          <i class="bi bi-info-circle-fill text-danger"></i>
         {% endif %}
-        <div class="flex-grow-1">{{ message }}</div>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <div class="flex-grow-1 text-dark">{{ message }}</div>
+        <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
       </div>
     {% endfor %}
   </div>
