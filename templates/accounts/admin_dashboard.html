@@ -1,117 +1,54 @@
-{% extends "base.html" %}
+{% extends "dashboard_base.html" %}
 
 {% block title %}Admin Console | ToolUp{% endblock %}
+{% block topbar_subtitle %}Platform Moderation{% endblock %}
+{% block topbar_title %}Admin Dashboard{% endblock %}
 
-{% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-  <div>
-    <h1 class="h3 fw-bold mb-1">Admin Dashboard</h1>
-    <p class="text-muted mb-0">
-      Welcome, {{ user.get_full_name|default:user.username }}. Monitor platform users, review credentials, and verify technicians.
-    </p>
-  </div>
-  <div class="d-flex flex-wrap gap-2">
-    <a href="{% url 'admin_verification_queue' %}" class="btn btn-primary">
-      <i class="bi bi-shield-check me-1" aria-hidden="true"></i>Open Verification Queue
-      <span class="badge bg-warning text-dark ms-1">{{ pending_docs_count }}</span>
-    </a>
-    <a href="{% url 'accounts:profile' %}" class="btn btn-outline-primary">View My Profile</a>
-  </div>
-</div>
-
+{% block dashboard_content %}
 <div class="row g-3 mb-4">
-  <div class="col-sm-6 col-lg-3">
-    <div class="card shadow-sm border-0">
-      <div class="card-body">
-        <h2 class="h6 text-uppercase text-muted">Total Users</h2>
-        <p class="display-6 fw-bold mb-0">{{ total_users }}</p>
-      </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="tu-card p-3 h-100">
+      <div class="small text-uppercase text-muted fw-semibold">Total Users</div>
+      <div class="display-6 fw-bold">{{ total_users }}</div>
     </div>
   </div>
-  <div class="col-sm-6 col-lg-3">
-    <div class="card shadow-sm border-0">
-      <div class="card-body">
-        <h2 class="h6 text-uppercase text-muted">Clients</h2>
-        <p class="display-6 fw-bold text-primary mb-0">{{ client_count }}</p>
-      </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="tu-card p-3 h-100">
+      <div class="small text-uppercase text-muted fw-semibold">Clients</div>
+      <div class="display-6 fw-bold text-primary">{{ client_count }}</div>
     </div>
   </div>
-  <div class="col-sm-6 col-lg-3">
-    <div class="card shadow-sm border-0">
-      <div class="card-body">
-        <h2 class="h6 text-uppercase text-muted">Technicians</h2>
-        <p class="display-6 fw-bold text-success mb-0">{{ technician_count }}</p>
-      </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="tu-card p-3 h-100">
+      <div class="small text-uppercase text-muted fw-semibold">Technicians</div>
+      <div class="display-6 fw-bold text-success">{{ technician_count }}</div>
     </div>
   </div>
-  <div class="col-sm-6 col-lg-3">
-    <div class="card shadow-sm border-0">
-      <div class="card-body">
-        <h2 class="h6 text-uppercase text-muted">Active Accounts</h2>
-        <p class="display-6 fw-bold text-dark mb-0">{{ active_users_count }}</p>
+  <div class="col-sm-6 col-xl-3">
+    <div class="tu-card p-3 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="small text-uppercase text-muted fw-semibold">Pending Docs</div>
+        <div class="display-6 fw-bold text-warning">{{ pending_docs_count }}</div>
       </div>
+      <a href="{% url 'admin_verification_queue' %}" class="small fw-semibold text-decoration-none">Open verification queue &rarr;</a>
     </div>
   </div>
 </div>
 
-<div class="card shadow-sm border-0 mb-4">
-  <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+<div class="tu-card overflow-hidden">
+  <div class="p-3 p-md-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
     <div>
-      <h2 class="h5 mb-0 fw-bold">Pending Verification Documents Queue</h2>
-      <p class="small text-muted mb-0">
-        Approve or reject submitted licenses, barangay clearances, and IDs (rejection requires a reason).
-      </p>
+      <h2 class="h5 fw-bold mb-0">User Access Management</h2>
+      <div class="small text-muted">Active accounts: {{ active_users_count }} of {{ total_users }}</div>
     </div>
-    <a href="{% url 'admin_verification_queue' %}" class="btn btn-outline-dark btn-sm">
-      Manage All Credentials
+    <a href="{% url 'admin_verification_queue' %}" class="btn btn-dark btn-sm">
+      <i class="bi bi-patch-check me-1"></i>Review Credentials ({{ pending_docs_count }})
     </a>
   </div>
-  <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
-      <thead class="table-light">
-        <tr>
-          <th>Technician</th>
-          <th>Trade &amp; Barangay</th>
-          <th>Document</th>
-          <th>Submitted</th>
-          <th>Status</th>
-          <th class="text-end">Review</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for item in pending_documents %}
-          <tr>
-            <td class="fw-semibold">{{ item.technician_name }}</td>
-            <td class="small">{{ item.category_name }} &middot; Brgy. {{ item.barangay }}</td>
-            <td>
-              <span class="badge bg-light text-dark border">{{ item.document_label }}</span>
-              <div class="small text-muted">{{ item.file_name }}</div>
-            </td>
-            <td class="small text-muted">{{ item.submitted_at }}</td>
-            <td><span class="badge badge-status-{{ item.status|lower }}">{{ item.status }}</span></td>
-            <td class="text-end">
-              <a href="{% url 'admin_verification_queue' %}" class="btn btn-outline-primary btn-sm">
-                Review in Queue
-              </a>
-            </td>
-          </tr>
-        {% empty %}
-          <tr>
-            <td colspan="6" class="text-center text-muted py-4">No pending verification documents.</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</div>
 
-<div class="card shadow-sm border-0">
-  <div class="card-header bg-white py-3">
-    <h2 class="h5 mb-0 fw-bold">User Access Management</h2>
-  </div>
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
-      <thead class="table-light">
+      <thead class="table-light small text-uppercase text-muted">
         <tr>
           <th>Username</th>
           <th>Full Name</th>
@@ -126,22 +63,18 @@
           <tr>
             <td class="fw-semibold">{{ account.username }}</td>
             <td>{{ account.get_full_name|default:"-" }}</td>
-            <td>{{ account.email }}</td>
-            <td><span class="badge bg-secondary">{{ account.get_role_display }}</span></td>
+            <td class="small text-muted">{{ account.email }}</td>
+            <td><span class="badge bg-light text-dark border">{{ account.get_role_display }}</span></td>
             <td>
               {% if account.is_active %}
-                <span class="badge bg-success">Active</span>
+                <span class="tu-status tu-status-approved">Active</span>
               {% else %}
-                <span class="badge bg-danger">Inactive</span>
+                <span class="tu-status tu-status-rejected">Inactive</span>
               {% endif %}
             </td>
             <td class="text-end">
               {% if account.pk != user.pk %}
-                <form
-                  method="post"
-                  action="{% url 'accounts:admin_toggle_user' account.pk %}"
-                  class="d-inline"
-                >
+                <form method="post" action="{% url 'accounts:admin_toggle_user' account.pk %}" class="d-inline">
                   {% csrf_token %}
                   {% if account.is_active %}
                     <button type="submit" class="btn btn-outline-danger btn-sm">Deactivate</button>

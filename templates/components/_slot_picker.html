@@ -1,0 +1,34 @@
+<div class="row g-2">
+  {% for slot in slot_options %}
+    <div class="col-sm-6">
+      <div class="position-relative">
+        <input
+          type="radio"
+          class="tu-slot-input"
+          name="time_slot"
+          id="slot-{{ slot.code }}"
+          value="{{ slot.code }}"
+          {% if slot.is_taken %}disabled{% endif %}
+          {% if slot.is_default %}checked{% endif %}
+          required
+        >
+        <label
+          for="slot-{{ slot.code }}"
+          class="tu-slot-card w-100 {% if slot.is_taken %}is-taken{% endif %}"
+        >
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="fw-semibold small">{{ slot.label }}</span>
+            {% if slot.is_taken %}
+              <span class="badge bg-secondary-subtle text-secondary">Booked</span>
+            {% else %}
+              <span class="badge bg-success-subtle text-success">Open</span>
+            {% endif %}
+          </div>
+          <span class="small text-muted">
+            {% if slot.is_taken %}Reserved by another booking{% else %}Available for {{ default_date }}{% endif %}
+          </span>
+        </label>
+      </div>
+    </div>
+  {% endfor %}
+</div>

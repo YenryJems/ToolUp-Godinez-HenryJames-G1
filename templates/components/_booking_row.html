@@ -1,0 +1,63 @@
+<tr>
+  <td class="fw-semibold">#{{ booking.id }}</td>
+  <td>
+    {% if role_view == "technician" %}
+      <div class="fw-semibold">{{ booking.client_name }}</div>
+      <div class="small text-muted">{{ booking.client_contact }}</div>
+    {% else %}
+      <div class="fw-semibold">{{ booking.technician_name }}</div>
+      <div class="small text-muted">{{ booking.category_name }} &middot; Brgy. {{ booking.technician_barangay }}</div>
+    {% endif %}
+  </td>
+  <td>
+    <div class="fw-semibold small">{{ booking.service_date }}</div>
+    <div class="small text-muted">{{ booking.time_slot_label }}</div>
+  </td>
+  <td class="small text-muted" style="max-width: 240px;">
+    <div class="text-truncate">{{ booking.issue_description }}</div>
+    <div class="text-truncate opacity-75"><i class="bi bi-geo-alt me-1"></i>{{ booking.service_address }}</div>
+  </td>
+  <td>
+    <span class="tu-status tu-status-{{ booking.status|lower }}">{{ booking.status }}</span>
+  </td>
+  <td class="text-end">
+    <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+      <a href="{% url 'booking_detail' booking.id %}" class="btn btn-outline-dark btn-sm">Details</a>
+
+      {% if role_view == "technician" %}
+        {% if booking.status == "PENDING" %}
+          <form method="post" action="{% url 'booking_detail' booking.id %}" class="d-inline">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="accept">
+            <input type="hidden" name="next" value="dashboard">
+            <button type="submit" class="btn btn-success btn-sm">Accept</button>
+          </form>
+          <form method="post" action="{% url 'booking_detail' booking.id %}" class="d-inline">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="decline">
+            <input type="hidden" name="next" value="dashboard">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Decline</button>
+          </form>
+        {% elif booking.status == "ACCEPTED" %}
+          <form method="post" action="{% url 'booking_detail' booking.id %}" class="d-inline">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="complete">
+            <input type="hidden" name="next" value="dashboard">
+            <button type="submit" class="btn btn-primary btn-sm">Complete</button>
+          </form>
+        {% endif %}
+      {% else %}
+        {% if booking.status == "COMPLETED" and not booking.has_review %}
+          <a href="{% url 'review_create' booking.id %}" class="btn btn-warning btn-sm fw-semibold">Review</a>
+        {% elif booking.status == "PENDING" or booking.status == "ACCEPTED" %}
+          <form method="post" action="{% url 'booking_detail' booking.id %}" class="d-inline">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="cancel">
+            <input type="hidden" name="next" value="dashboard">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Cancel</button>
+          </form>
+        {% endif %}
+      {% endif %}
+    </div>
+  </td>
+</tr>

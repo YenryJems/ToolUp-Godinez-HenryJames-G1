@@ -1,221 +1,130 @@
-{% extends "base.html" %}
+{% extends "dashboard_base.html" %}
 
 {% block title %}Technician Dashboard | ToolUp{% endblock %}
+{% block topbar_subtitle %}Tradesman Workspace{% endblock %}
+{% block topbar_title %}Technician Dashboard{% endblock %}
 
-{% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-  <div>
-    <h1 class="h3 fw-bold mb-1">Technician Dashboard</h1>
-    <p class="text-muted mb-0">
-      Welcome, {{ user.get_full_name|default:user.username }}. Manage your trade verification and client bookings.
-    </p>
-  </div>
-  <div class="d-flex flex-wrap gap-2">
-    <a href="{% url 'technician_profile_edit' %}" class="btn btn-primary">
-      <i class="bi bi-sliders me-1" aria-hidden="true"></i>Edit Service Options
-    </a>
-    <a href="{% url 'technician_verification' %}" class="btn btn-outline-dark">
-      <i class="bi bi-file-earmark-check me-1" aria-hidden="true"></i>Verification Docs
-    </a>
-    <a href="{% url 'accounts:profile' %}" class="btn btn-outline-primary">View My Profile</a>
-  </div>
-</div>
-
-{% if not tech_profile.is_verified %}
-  <div class="alert alert-warning border-0 shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4" role="status">
-    <div>
-      <strong><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>Pending Admin Approval:</strong>
-      Your profile is hidden from the public directory until an Admin reviews and approves your Trade License, Barangay Clearance, and Government ID.
-    </div>
-    <a href="{% url 'technician_verification' %}" class="btn btn-dark btn-sm">Manage Documents</a>
-  </div>
-{% endif %}
-
+{% block dashboard_content %}
 <div class="row g-3 mb-4">
   <div class="col-md-4">
-    <div class="card shadow-sm border-0 h-100">
-      <div class="card-body">
-        <h2 class="h6 text-uppercase text-muted">Account &amp; Trade Role</h2>
-        <p class="h4 fw-bold text-success mb-1">{{ user.get_role_display }}</p>
-        <p class="small text-muted mb-0">
-          {{ tech_profile.category_name }} &middot; Brgy. {{ tech_profile.barangay }} &middot; &#8369;{{ tech_profile.hourly_rate }}/hr
-        </p>
-      </div>
+    <div class="tu-card p-3 h-100">
+      <div class="small text-uppercase text-muted fw-semibold mb-1">Verification Status</div>
+      {% if tech_profile.is_verified %}
+        <span class="tu-status tu-status-approved mb-2"><i class="bi bi-patch-check-fill"></i>Verified Pro</span>
+        <div class="small text-muted">Your profile is live in the Cebu City directory.</div>
+      {% else %}
+        <span class="tu-status tu-status-pending mb-2"><i class="bi bi-hourglass-split"></i>Pending Admin Approval</span>
+        <div class="small text-muted">
+          Upload your credentials to appear in search.
+          <a href="{% url 'technician_verification' %}" class="fw-semibold text-decoration-none">Upload docs &rarr;</a>
+        </div>
+      {% endif %}
     </div>
   </div>
+
   <div class="col-md-4">
-    <div class="card shadow-sm border-0 h-100">
-      <div class="card-body">
-        <h2 class="h6 text-uppercase text-muted">Verification &amp; Availability</h2>
-        <div class="d-flex flex-wrap gap-2 mb-2">
-          {% if tech_profile.is_verified %}
-            <span class="badge badge-status-verified">Admin Verified</span>
-          {% else %}
-            <span class="badge badge-status-pending">Unverified</span>
-          {% endif %}
-          {% if tech_profile.is_accepting_bookings %}
-            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Accepting Bookings</span>
-          {% else %}
-            <span class="badge bg-secondary-subtle text-secondary border">Bookings Paused</span>
-          {% endif %}
-        </div>
-        <a href="{% url 'technician_profile_edit' %}" class="small">Update availability &amp; trade bio</a>
-      </div>
+    <div class="tu-card p-3 h-100">
+      <div class="small text-uppercase text-muted fw-semibold mb-1">Trade & Location</div>
+      <div class="fw-bold">{{ tech_profile.category_name }} &middot; PHP {{ tech_profile.hourly_rate }}/hr</div>
+      <div class="small text-muted mb-2"><i class="bi bi-geo-alt-fill text-danger me-1"></i>Brgy. {{ tech_profile.barangay }}, Cebu City</div>
+      <a href="{% url 'technician_profile_edit' %}" class="small fw-semibold text-decoration-none">Edit service options &rarr;</a>
     </div>
   </div>
+
   <div class="col-md-4">
-    <div class="card shadow-sm border-0 h-100">
-      <div class="card-body">
-        <h2 class="h6 text-uppercase text-muted">Contact &amp; Rating</h2>
-        <p class="fw-semibold mb-1">{{ user.contact_number|default:"Not set yet" }}</p>
-        <div class="small">
-          <span class="star-rating fw-semibold">
-            <i class="bi bi-star-fill" aria-hidden="true"></i> {{ tech_profile.avg_rating }}
-          </span>
-          <span class="text-muted">({{ tech_profile.review_count }} reviews)</span>
-          &middot; <a href="{% url 'accounts:profile_edit' %}">Edit account</a>
-        </div>
+    <div class="tu-card p-3 h-100">
+      <div class="small text-uppercase text-muted fw-semibold mb-1">Reputation & Bookings</div>
+      <div class="fw-bold">
+        <i class="bi bi-star-fill text-warning me-1"></i>{{ tech_profile.avg_rating }} / 5.0
+        <span class="text-muted fw-normal small">({{ tech_profile.review_count }} reviews)</span>
       </div>
+      <div class="small text-muted mt-1">{{ tech_bookings|length }} total client booking{{ tech_bookings|length|pluralize }}</div>
     </div>
   </div>
 </div>
 
-<div class="row g-4 mb-4">
-  <div class="col-lg-5">
-    <div class="card shadow-sm border-0 h-100">
-      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-        <h2 class="h5 mb-0 fw-bold">Verification Credentials</h2>
-        <a href="{% url 'technician_verification' %}" class="btn btn-outline-primary btn-sm">Upload / Replace</a>
+<div class="tu-card overflow-hidden mb-4">
+  <div class="p-3 p-md-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <h2 class="h5 fw-bold mb-0">Client Booking Requests</h2>
+      <div class="small text-muted">Accept or decline pending requests, and mark accepted visits as completed.</div>
+    </div>
+    <a href="{% url 'technician_profile_edit' %}" class="btn btn-outline-dark btn-sm">
+      <i class="bi bi-sliders me-1"></i>Availability: {% if tech_profile.is_accepting_bookings %}Open{% else %}Paused{% endif %}
+    </a>
+  </div>
+
+  {% if tech_bookings %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light small text-uppercase text-muted">
+          <tr>
+            <th>ID</th>
+            <th>Client</th>
+            <th>Schedule</th>
+            <th>Issue & Address</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in tech_bookings %}
+            {% include "components/_booking_row.html" with booking=b role_view="technician" %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-4">
+      {% include "components/_empty_state.html" with icon="bi-calendar-event" title="No Booking Requests Yet" message="Once your profile is verified by an Admin and accepting bookings, Cebu City homeowners can request your available time slots." %}
+    </div>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="tu-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="h6 fw-bold mb-0">Submitted Credentials</h3>
+        <a href="{% url 'technician_verification' %}" class="small fw-semibold text-decoration-none">Manage &rarr;</a>
       </div>
-      <ul class="list-group list-group-flush">
-        {% for doc in tech_documents %}
-          <li class="list-group-item py-3">
-            <div class="d-flex justify-content-between align-items-start gap-2">
+      {% if tech_documents %}
+        <div class="d-flex flex-column gap-2">
+          {% for doc in tech_documents %}
+            <div class="d-flex justify-content-between align-items-center p-2 px-3 rounded-3 bg-light border small">
               <div>
                 <div class="fw-semibold">{{ doc.document_label }}</div>
-                <div class="small text-muted">{{ doc.file_name }} &middot; {{ doc.submitted_at }}</div>
-                {% if doc.status == 'REJECTED' and doc.rejection_reason %}
-                  <div class="small text-danger mt-1">
-                    <strong>Rejection reason:</strong> {{ doc.rejection_reason }}
-                  </div>
-                {% endif %}
+                <div class="text-muted">{{ doc.file_name }}</div>
               </div>
-              <span class="badge badge-status-{{ doc.status|lower }}">{{ doc.status }}</span>
+              <span class="tu-status tu-status-{{ doc.status|lower }}">{{ doc.status }}</span>
             </div>
-          </li>
-        {% endfor %}
-      </ul>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small text-muted mb-0">No documents uploaded yet.</p>
+      {% endif %}
     </div>
   </div>
 
-  <div class="col-lg-7">
-    <div class="card shadow-sm border-0 h-100">
-      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-        <h2 class="h5 mb-0 fw-bold">Recent Client Reviews</h2>
-        <span class="small text-muted">Average: <strong>{{ tech_profile.avg_rating }}/5</strong></span>
-      </div>
-      <div class="card-body">
-        {% for review in tech_reviews %}
-          <div class="{% if not forloop.last %}border-bottom pb-3 mb-3{% endif %}">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-              <strong>{{ review.client_name }}</strong>
-              <span class="star-rating small fw-semibold">
-                <i class="bi bi-star-fill" aria-hidden="true"></i> {{ review.rating }}/5
-              </span>
-            </div>
-            <p class="small text-muted mb-1">{{ review.comment }}</p>
-            <span class="small text-secondary">{{ review.created_at }}</span>
-          </div>
-        {% empty %}
-          <p class="text-muted mb-0">No client reviews yet. Completed bookings can be rated by homeowners.</p>
-        {% endfor %}
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="card shadow-sm border-0">
-  <div class="card-header bg-white py-3">
-    <h2 class="h5 mb-0 fw-bold">Incoming Booking Requests &amp; Scheduled Jobs</h2>
-    <p class="small text-muted mb-0">
-      Accept or decline Pending visits; mark Accepted visits Completed or Cancelled.
-    </p>
-  </div>
-  <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
-      <thead class="table-light">
-        <tr>
-          <th>Booking</th>
-          <th>Client</th>
-          <th>Date &amp; Slot</th>
-          <th>Issue &amp; Cebu City Address</th>
-          <th>Status</th>
-          <th class="text-end">Action</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for booking in tech_bookings %}
-          <tr>
-            <td class="fw-semibold">#{{ booking.id }}</td>
-            <td>
-              <div class="fw-semibold">{{ booking.client_name }}</div>
-              <div class="small text-muted">{{ booking.client_contact }}</div>
-            </td>
-            <td>
-              <div class="fw-semibold">{{ booking.service_date }}</div>
-              <div class="small text-muted">{{ booking.time_slot_label }}</div>
-            </td>
-            <td class="small">
-              <div class="fw-semibold">{{ booking.issue_description|truncatewords:10 }}</div>
-              <div class="text-muted">{{ booking.service_address }}</div>
-            </td>
-            <td>
-              <span class="badge badge-status-{{ booking.status|lower }}">{{ booking.status }}</span>
-            </td>
-            <td class="text-end">
-              <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
-                <a href="{% url 'booking_detail' booking.id %}" class="btn btn-outline-secondary btn-sm">
-                  Details
-                </a>
-                {% if booking.status == 'PENDING' %}
-                  <form method="post" action="{% url 'booking_detail' booking.id %}" class="d-inline">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="accept">
-                    <input type="hidden" name="next" value="dashboard">
-                    <button type="submit" class="btn btn-success btn-sm">Accept</button>
-                  </form>
-                  <form method="post" action="{% url 'booking_detail' booking.id %}" class="d-inline">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="decline">
-                    <input type="hidden" name="next" value="dashboard">
-                    <button type="submit" class="btn btn-outline-danger btn-sm">Decline</button>
-                  </form>
-                {% elif booking.status == 'ACCEPTED' %}
-                  <form method="post" action="{% url 'booking_detail' booking.id %}" class="d-inline">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="complete">
-                    <input type="hidden" name="next" value="dashboard">
-                    <button type="submit" class="btn btn-primary btn-sm">Mark Completed</button>
-                  </form>
-                  <form method="post" action="{% url 'booking_detail' booking.id %}" class="d-inline">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="cancel">
-                    <input type="hidden" name="next" value="dashboard">
-                    <button type="submit" class="btn btn-outline-danger btn-sm">Cancel</button>
-                  </form>
-                {% else %}
-                  <span class="text-muted small align-self-center">Finalized</span>
-                {% endif %}
+  <div class="col-lg-6">
+    <div class="tu-card p-4 h-100">
+      <h3 class="h6 fw-bold mb-3">Recent Client Reviews</h3>
+      {% if tech_reviews %}
+        <div class="d-flex flex-column gap-2">
+          {% for rev in tech_reviews %}
+            <div class="p-3 rounded-3 bg-light border small">
+              <div class="d-flex justify-content-between mb-1">
+                <strong>{{ rev.client_name }}</strong>
+                <span class="text-warning fw-semibold"><i class="bi bi-star-fill me-1"></i>{{ rev.rating }}/5</span>
               </div>
-            </td>
-          </tr>
-        {% empty %}
-          <tr>
-            <td colspan="6" class="text-center text-muted py-4">No booking requests yet.</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+              <div class="text-muted">{{ rev.comment }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small text-muted mb-0">No client reviews yet.</p>
+      {% endif %}
+    </div>
   </div>
 </div>
 {% endblock %}

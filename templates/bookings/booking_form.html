@@ -3,169 +3,123 @@
 {% block title %}Book {{ technician.full_name }} | ToolUp{% endblock %}
 
 {% block content %}
-<nav aria-label="breadcrumb" class="mb-3">
-  <ol class="breadcrumb small">
-    <li class="breadcrumb-item"><a href="{% url 'directory' %}">Directory</a></li>
-    <li class="breadcrumb-item">
-      <a href="{% url 'technician_detail' technician.id %}">{{ technician.full_name }}</a>
-    </li>
-    <li class="breadcrumb-item active" aria-current="page">Request Service Visit</li>
-  </ol>
-</nav>
+<div class="mb-3">
+  <a href="{% url 'technician_detail' technician.id %}" class="text-decoration-none small text-muted">
+    <i class="bi bi-arrow-left me-1"></i>Back to {{ technician.full_name }}'s Profile
+  </a>
+</div>
 
 <div class="row g-4">
   <div class="col-lg-8">
-    <div class="card border-0 shadow-sm">
-      <div class="card-header bg-white py-3">
-        <h1 class="h4 mb-0 fw-bold">Schedule a Service Visit</h1>
-        <p class="small text-muted mb-0">
-          Pick an open date and time slot. Already booked slots are blocked automatically to prevent double booking.
-        </p>
-      </div>
-      <div class="card-body p-4">
-        <form method="post">
-          {% csrf_token %}
-          <div class="row g-3 mb-4">
-            <div class="col-md-6">
-              <label for="booking-date" class="form-label fw-semibold">
-                Service Date <span class="text-danger">*</span>
-              </label>
-              <input
-                type="date"
-                id="booking-date"
-                name="service_date"
-                value="{{ default_date }}"
-                min="{{ min_date }}"
-                class="form-control"
-                onchange="if (this.value) { window.location.search = '?date=' + encodeURIComponent(this.value); }"
-                required
-              >
-              <div class="form-text">Past dates are not allowed.</div>
-            </div>
-            <div class="col-md-6">
-              <label for="booking-barangay" class="form-label fw-semibold">
-                Cebu City Barangay <span class="text-danger">*</span>
-              </label>
-              <select id="booking-barangay" name="barangay" class="form-select" required>
-                <option value="">Select Cebu City Barangay</option>
-                {% for brgy in barangays %}
-                  <option value="{{ brgy }}" {% if technician.barangay == brgy %}selected{% endif %}>
-                    {{ brgy }}
-                  </option>
-                {% endfor %}
-              </select>
-              <div class="form-text">Service is strictly limited to Cebu City barangays.</div>
-            </div>
-          </div>
+    <div class="tu-card p-4 p-md-5">
+      <h1 class="h4 fw-bold mb-1">Request a Service Visit</h1>
+      <p class="small text-muted mb-4">
+        Pick a date to load live available 2-hour slots. Already reserved slots are disabled and protected at the database level.
+      </p>
 
-          <div class="mb-4">
-            <div class="form-label fw-semibold mb-2">
-              Available Time Slots <span class="text-danger">*</span>
-            </div>
-            <div class="row g-2">
-              {% for slot in slot_options %}
-                <div class="col-sm-6">
-                  <input
-                    class="slot-option-input"
-                    type="radio"
-                    name="time_slot"
-                    id="slot-{{ forloop.counter }}"
-                    value="{{ slot.code }}"
-                    {% if slot.is_taken %}disabled{% endif %}
-                    {% if slot.is_default %}checked{% endif %}
-                    required
-                  >
-                  <label class="slot-option-label" for="slot-{{ forloop.counter }}">
-                    <div class="d-flex justify-content-between align-items-center">
-                      <span class="fw-semibold">{{ slot.label }}</span>
-                      {% if slot.is_taken %}
-                        <span class="badge bg-secondary">Booked</span>
-                      {% else %}
-                        <span class="badge bg-success-subtle text-success">Available</span>
-                      {% endif %}
-                    </div>
-                  </label>
-                </div>
+      <form method="post" data-submit-guard>
+        {% csrf_token %}
+
+        <div class="mb-4">
+          <label for="id_service_date" class="form-label small fw-semibold">
+            1. Select Service Date <span class="text-danger">*</span>
+          </label>
+          <input
+            type="date"
+            id="id_service_date"
+            name="service_date"
+            class="form-control"
+            min="{{ min_date }}"
+            value="{{ default_date }}"
+            data-live-slot-date
+            data-slot-url="{% url 'booking_create' technician.id %}"
+            required
+          >
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label small fw-semibold">
+            2. Choose an Available Time Slot <span class="text-danger">*</span>
+          </label>
+          <div id="slot-picker-container">
+            {% include "components/_slot_picker.html" %}
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-5">
+            <label for="id_barangay" class="form-label small fw-semibold">
+              3. Cebu City Barangay <span class="text-danger">*</span>
+            </label>
+            <select id="id_barangay" name="barangay" class="form-select" required>
+              <option value="">Select barangay...</option>
+              {% for brgy in barangays %}
+                <option value="{{ brgy }}" {% if brgy == technician.barangay %}selected{% endif %}>
+                  Brgy. {{ brgy }}
+                </option>
               {% endfor %}
-            </div>
+            </select>
           </div>
-
-          <div class="mb-3">
-            <label for="booking-address" class="form-label fw-semibold">
-              Street Address &amp; Landmarks (Cebu City) <span class="text-danger">*</span>
+          <div class="col-md-7">
+            <label for="id_service_address" class="form-label small fw-semibold">
+              Street Address & Landmark <span class="text-danger">*</span>
             </label>
-            <textarea
-              id="booking-address"
+            <input
+              type="text"
+              id="id_service_address"
               name="service_address"
-              rows="2"
               class="form-control"
-              placeholder="House/Unit #, Street Name, Subdivision/Landmark, Cebu City"
+              placeholder="e.g., 14 Salinas Drive, near JY Square"
               required
-            ></textarea>
+            >
           </div>
+        </div>
 
-          <div class="mb-4">
-            <label for="booking-issue" class="form-label fw-semibold">
-              Household Issue Description <span class="text-danger">*</span>
-            </label>
-            <textarea
-              id="booking-issue"
-              name="issue_description"
-              rows="4"
-              class="form-control"
-              placeholder="Describe the repair problem clearly (e.g., kitchen sink P-trap leak or tripped breaker)."
-              required
-            ></textarea>
-          </div>
+        <div class="mb-4">
+          <label for="id_issue_description" class="form-label small fw-semibold">
+            4. Describe the Household Issue <span class="text-danger">*</span>
+          </label>
+          <textarea
+            id="id_issue_description"
+            name="issue_description"
+            rows="4"
+            class="form-control"
+            placeholder="Describe what needs repair so the technician brings the right tools..."
+            required
+          ></textarea>
+        </div>
 
-          <div class="d-flex flex-wrap gap-2">
-            <button type="submit" class="btn btn-primary btn-lg">Request Service Visit</button>
-            <a href="{% url 'technician_detail' technician.id %}" class="btn btn-outline-secondary btn-lg">
-              Cancel
-            </a>
-          </div>
-        </form>
-      </div>
+        <div class="d-flex gap-2 pt-3 border-top">
+          <button type="submit" class="btn btn-warning btn-lg fw-semibold px-4" data-loading-text="Submitting...">
+            <i class="bi bi-calendar-check me-1"></i>Confirm Booking Request
+          </button>
+          <a href="{% url 'technician_detail' technician.id %}" class="btn btn-outline-secondary btn-lg">Cancel</a>
+        </div>
+      </form>
     </div>
   </div>
 
   <div class="col-lg-4">
-    <div class="card border-0 shadow-sm sticky-sidebar">
-      <div class="card-header bg-white py-3">
-        <h2 class="h6 text-uppercase text-muted mb-0 fw-bold">Selected Technician</h2>
+    <div class="tu-card p-4 sticky-top" style="top: 84px;">
+      <div class="small text-uppercase text-muted fw-semibold mb-3">Selected Technician</div>
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="tu-avatar">{{ technician.initials }}</div>
+        <div>
+          <div class="fw-bold">{{ technician.full_name }}</div>
+          <div class="small text-muted">{{ technician.category_name }} &middot; Brgy. {{ technician.barangay }}</div>
+        </div>
       </div>
-      <div class="card-body p-4">
-        <div class="d-flex align-items-center gap-3 mb-3">
-          <div class="avatar-circle bg-primary text-white">{{ technician.initials }}</div>
-          <div>
-            <h3 class="h6 fw-bold mb-1">{{ technician.full_name }}</h3>
-            <span class="badge badge-status-verified small">Admin Verified</span>
-          </div>
-        </div>
-        <ul class="list-group list-group-flush small mb-3">
-          <li class="list-group-item px-0 d-flex justify-content-between">
-            <span class="text-muted">Trade</span>
-            <span class="fw-semibold">{{ technician.category_name }}</span>
-          </li>
-          <li class="list-group-item px-0 d-flex justify-content-between">
-            <span class="text-muted">Base Barangay</span>
-            <span class="fw-semibold">Brgy. {{ technician.barangay }}</span>
-          </li>
-          <li class="list-group-item px-0 d-flex justify-content-between">
-            <span class="text-muted">Hourly Rate</span>
-            <span class="fw-bold">&#8369;{{ technician.hourly_rate }}/hr</span>
-          </li>
-          <li class="list-group-item px-0 d-flex justify-content-between">
-            <span class="text-muted">Rating</span>
-            <span class="star-rating fw-semibold">
-              <i class="bi bi-star-fill" aria-hidden="true"></i> {{ technician.avg_rating }} ({{ technician.review_count }})
-            </span>
-          </li>
-        </ul>
-        <div class="alert alert-light border small mb-0">
-          <i class="bi bi-shield-lock me-1 text-primary" aria-hidden="true"></i>
-          Double-booking protection: only one active <code>PENDING</code> or <code>ACCEPTED</code> booking can hold a slot.
-        </div>
+      <div class="d-flex justify-content-between py-2 border-top small">
+        <span class="text-muted">Hourly Rate</span>
+        <strong>PHP {{ technician.hourly_rate }}/hr</strong>
+      </div>
+      <div class="d-flex justify-content-between py-2 border-top small">
+        <span class="text-muted">Rating</span>
+        <strong><i class="bi bi-star-fill text-warning me-1"></i>{{ technician.avg_rating }} ({{ technician.review_count }})</strong>
+      </div>
+      <div class="alert alert-light border small mt-3 mb-0">
+        <i class="bi bi-shield-check text-success me-1"></i>
+        Your booking starts as <strong>PENDING</strong> until {{ technician.full_name }} accepts it.
       </div>
     </div>
   </div>
