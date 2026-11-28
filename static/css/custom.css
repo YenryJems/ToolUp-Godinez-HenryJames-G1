@@ -26,8 +26,8 @@ body {
 
 /* Primary Red Navbar */
 .tu-navbar {
-  background: linear-gradient(90deg, var(--tu-red-dark) 0%, var(--tu-red) 100%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(90deg, var(--tu-red-dark) 0%, var(--tu-red) 100%) !important;
+  border-bottom: 3px solid var(--tu-yellow);
 }
 
 .tu-brand {
@@ -160,8 +160,9 @@ body {
 }
 
 .tu-shell-topbar {
-  background: #ffffff;
-  border-bottom: 2px solid var(--tu-red-soft);
+  background: linear-gradient(90deg, var(--tu-red-dark) 0%, var(--tu-red) 100%);
+  color: #ffffff;
+  border-bottom: 3px solid var(--tu-yellow);
   position: sticky;
   top: 0;
   z-index: 1020;
