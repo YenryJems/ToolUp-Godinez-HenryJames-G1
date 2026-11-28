@@ -167,6 +167,14 @@ LOGOUT_REDIRECT_URL = "accounts:login"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
+# Supabase Storage (Private Verification Documents Bucket)
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+SUPABASE_STORAGE_BUCKET = os.environ.get("SUPABASE_STORAGE_BUCKET", "verification-documents").strip()
+MAX_DOCUMENT_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
+ALLOWED_DOCUMENT_EXTENSIONS = (".pdf", ".jpg", ".jpeg", ".png")
+
+
 # Email
 MAILERS = {
     "default": {

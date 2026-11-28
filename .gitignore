@@ -1,5 +1,7 @@
 # Multi-agent workspace configuration
 .agent/
+agent/
+agent.zip
 
 # Python / Virtual Environment
 .venv/
