@@ -16,26 +16,26 @@
     data-center-lat="{{ cebu_center.lat }}"
     data-center-lng="{{ cebu_center.lng }}"
   >
-    <!-- LEFT 75% — GTA6-Style Monochrome Architectural Cebu City Map -->
+    <!-- LEFT 75% — Google Maps-Style Interactive Cebu City Map -->
     <section class="tu-map-pane" aria-label="Interactive Cebu City Map">
       <div id="tu-map-canvas" class="tu-map-canvas"></div>
 
-      <!-- Top-Left Floating Map Header & Role Controls -->
+      <!-- Top-Left Floating Google Maps-Style Bar -->
       <div class="tu-map-hud-top">
-        <div class="tu-map-hud-card d-flex flex-wrap align-items-center gap-2">
+        <div class="tu-map-pill-bar d-flex flex-wrap align-items-center gap-2">
           <span class="tu-eyebrow mb-0">
             <i class="bi bi-geo-alt-fill"></i>
             <span>Cebu City Live Map</span>
           </span>
           <span class="small text-muted d-none d-md-inline" id="tu-map-mode-hint">
             {% if role_mode == "client" %}
-              Click anywhere on the map to pin a work location
+              Click any street or building to pin a job
             {% elif role_mode == "provider" %}
-              Select a red pin to view job details &amp; request work
+              Select a red pin to inspect &amp; request work
             {% elif role_mode == "admin" %}
-              Citywide job pins, service providers &amp; client overview
+              Citywide jobs, service providers &amp; clients
             {% else %}
-              Sign in as Client or Service Provider to post or request jobs
+              Sign in to post or request Cebu City jobs
             {% endif %}
           </span>
         </div>
@@ -44,7 +44,7 @@
           {% if role_mode == "client" %}
             <button
               type="button"
-              class="btn btn-warning btn-sm shadow-sm d-inline-flex align-items-center gap-1"
+              class="btn btn-warning btn-sm rounded-pill px-3 shadow-sm d-inline-flex align-items-center gap-1"
               data-bs-toggle="modal"
               data-bs-target="#postJobModal"
               id="tu-open-post-job-btn"
@@ -52,23 +52,49 @@
               <i class="bi bi-plus-lg"></i> Post Job on Map
             </button>
           {% elif role_mode == "guest" %}
-            <a href="{% url 'accounts:login' %}" class="btn btn-warning btn-sm shadow-sm">
+            <a href="{% url 'accounts:login' %}" class="btn btn-warning btn-sm rounded-pill px-3 shadow-sm">
               Sign In to Post / Request
             </a>
           {% endif %}
-
-          <div class="btn-group shadow-sm" role="group" aria-label="Map zoom controls">
-            <button type="button" class="btn btn-light btn-sm border" id="tu-zoom-in" title="Zoom in">
-              <i class="bi bi-plus"></i>
-            </button>
-            <button type="button" class="btn btn-light btn-sm border" id="tu-zoom-out" title="Zoom out">
-              <i class="bi bi-dash"></i>
-            </button>
-            <button type="button" class="btn btn-light btn-sm border" id="tu-zoom-reset" title="Reset Cebu City view">
-              <i class="bi bi-crosshair"></i>
-            </button>
-          </div>
         </div>
+      </div>
+
+      <!-- Bottom-Right Google Maps-Style Floating Controls -->
+      <div class="tu-map-controls-br" aria-label="Map view controls">
+        <button
+          type="button"
+          class="tu-map-ctrl-pill"
+          id="tu-style-toggle"
+          title="Switch between Clean Google style and GTA6 Monochrome"
+        >
+          <i class="bi bi-layers"></i>
+          <span id="tu-style-toggle-label">GTA6 Mono</span>
+        </button>
+
+        <button
+          type="button"
+          class="tu-map-ctrl-btn"
+          id="tu-zoom-reset"
+          title="Recenter on Cebu City"
+          aria-label="Recenter on Cebu City"
+        >
+          <i class="bi bi-crosshair"></i>
+        </button>
+
+        <div class="tu-map-zoom-stack" role="group" aria-label="Map zoom controls">
+          <button type="button" class="tu-map-ctrl-btn" id="tu-zoom-in" title="Zoom in" aria-label="Zoom in">
+            <i class="bi bi-plus-lg"></i>
+          </button>
+          <div class="tu-map-zoom-divider"></div>
+          <button type="button" class="tu-map-ctrl-btn" id="tu-zoom-out" title="Zoom out" aria-label="Zoom out">
+            <i class="bi bi-dash-lg"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Subtle Map Attribution Badge -->
+      <div class="tu-map-attribution" id="tu-map-attribution">
+        Cebu City &middot; Esri, HERE, Garmin, OpenStreetMap
       </div>
 
       <!-- Floating Feedback Toast -->
@@ -117,7 +143,7 @@
 
         <!-- Search & Filter Controls -->
         <form id="tu-map-filter-form" class="d-flex flex-column gap-2">
-          <div class="input-group input-group-sm">
+          <div class="input-group input-group-sm tu-map-search-box">
             <span class="input-group-text bg-white border-end-0 text-muted">
               <i class="bi bi-search"></i>
             </span>
@@ -125,7 +151,7 @@
               type="text"
               name="q"
               class="form-control border-start-0"
-              placeholder="Search job title, barangay, trade..."
+              placeholder="Search Cebu City jobs, barangay, trade..."
               aria-label="Search map jobs"
             >
           </div>
@@ -325,5 +351,5 @@
 
   <script id="tu-initial-jobs" type="application/json">{{ initial_jobs_json|safe }}</script>
   <script id="tu-barangay-coords" type="application/json">{{ barangay_coords_json|safe }}</script>
-  <script src="{% static 'js/cebu_map.js' %}?v=map1"></script>
+  <script src="{% static 'js/cebu_map.js' %}?v=map3"></script>
 {% endblock %}

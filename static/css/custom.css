@@ -607,7 +607,7 @@ a:hover {
   margin: 0 auto;
 }
 
-/* 75 | 25 Interactive Cebu City Map Workspace */
+/* 75 | 25 Interactive Cebu City Map Workspace (Google Maps Reference Style) */
 .tu-map-workspace {
   display: grid;
   grid-template-columns: 3fr 1fr;
@@ -621,32 +621,138 @@ a:hover {
   position: relative;
   width: 100%;
   height: 100%;
-  background: #e6e8ec;
+  background: #e8eaed;
   overflow: hidden;
 }
 
 .tu-map-canvas {
   width: 100%;
   height: 100%;
+  position: relative;
 }
 
-.tu-vector-svg {
+/* Slippy Tile Basemap Stage */
+.tu-slippy-stage {
+  position: relative;
   width: 100%;
   height: 100%;
-  display: block;
+  overflow: hidden;
   cursor: grab;
   user-select: none;
+  background-color: #e8eaed;
 }
 
-.tu-vector-svg:active {
+.tu-slippy-stage.is-dragging {
   cursor: grabbing;
 }
 
+.tu-slippy-tiles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: filter 0.2s ease;
+}
+
+.tu-slippy-tiles.is-gta-mono {
+  filter: grayscale(100%) contrast(1.16) brightness(1.03);
+}
+
+.tu-slippy-tile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 256px;
+  height: 256px;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  will-change: transform;
+}
+
+.tu-slippy-tile.is-loaded {
+  opacity: 1;
+}
+
+.tu-slippy-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Google Maps-Style Red Teardrop Pin */
+.tu-map-pin-btn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin-left: -16px;
+  margin-top: -40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  will-change: transform;
+}
+
+.tu-map-pin-btn:hover,
+.tu-map-pin-btn.is-selected {
+  z-index: 12;
+}
+
+.tu-map-pin-svg {
+  display: block;
+  filter: drop-shadow(0 3px 5px rgba(9, 9, 11, 0.28));
+  transition: transform 0.15s ease;
+  transform-origin: bottom center;
+}
+
+.tu-map-pin-btn:hover .tu-map-pin-svg,
+.tu-map-pin-btn.is-selected .tu-map-pin-svg {
+  transform: scale(1.16);
+}
+
+.tu-map-pin-shadow {
+  position: absolute;
+  bottom: 18px;
+  width: 14px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(9, 9, 11, 0.22);
+  filter: blur(1px);
+}
+
+.tu-map-pin-pulse {
+  position: absolute;
+  bottom: 12px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(234, 67, 53, 0.24);
+  border: 2px solid rgba(234, 67, 53, 0.55);
+}
+
+.tu-map-pin-label {
+  margin-top: 2px;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(9, 9, 11, 0.1);
+  color: var(--tu-ink);
+  font-size: 0.68rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(9, 9, 11, 0.12);
+}
+
+/* Google Maps-Style Top-Left Floating Pill Bar */
 .tu-map-hud-top {
   position: absolute;
-  top: 1rem;
-  left: 1rem;
-  right: 1rem;
+  top: 0.9rem;
+  left: 0.9rem;
+  right: 0.9rem;
   z-index: 15;
   display: flex;
   flex-wrap: wrap;
@@ -660,17 +766,109 @@ a:hover {
   pointer-events: auto;
 }
 
-.tu-map-hud-card {
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid var(--tu-border-soft);
-  border-radius: var(--tu-radius);
-  padding: 0.45rem 0.85rem;
-  box-shadow: var(--tu-shadow-sm);
+.tu-map-pill-bar {
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid rgba(9, 9, 11, 0.08);
+  border-radius: 999px;
+  padding: 0.38rem 0.85rem 0.38rem 0.45rem;
+  box-shadow: 0 2px 8px rgba(9, 9, 11, 0.12);
+}
+
+/* Google Maps-Style Bottom-Right Controls */
+.tu-map-controls-br {
+  position: absolute;
+  right: 1rem;
+  bottom: 2.2rem;
+  z-index: 16;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.tu-map-ctrl-pill {
+  background: #ffffff;
+  color: var(--tu-ink);
+  border: 1px solid rgba(9, 9, 11, 0.1);
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  box-shadow: 0 2px 6px rgba(9, 9, 11, 0.14);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tu-map-ctrl-pill:hover {
+  background: var(--tu-canvas);
+}
+
+.tu-map-ctrl-pill.is-active {
+  background: var(--tu-ink);
+  color: #ffffff;
+  border-color: var(--tu-ink);
+}
+
+.tu-map-zoom-stack {
+  background: #ffffff;
+  border: 1px solid rgba(9, 9, 11, 0.1);
+  border-radius: 0.55rem;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(9, 9, 11, 0.14);
+  display: flex;
+  flex-direction: column;
+}
+
+.tu-map-ctrl-btn {
+  width: 36px;
+  height: 36px;
+  background: #ffffff;
+  color: #3f3f46;
+  border: 1px solid rgba(9, 9, 11, 0.1);
+  border-radius: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  box-shadow: 0 2px 6px rgba(9, 9, 11, 0.14);
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.tu-map-zoom-stack .tu-map-ctrl-btn {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.tu-map-ctrl-btn:hover {
+  background: var(--tu-subtle);
+  color: var(--tu-ink);
+}
+
+.tu-map-zoom-divider {
+  height: 1px;
+  background: var(--tu-border-soft);
+}
+
+.tu-map-attribution {
+  position: absolute;
+  right: 0.65rem;
+  bottom: 0.45rem;
+  z-index: 15;
+  padding: 0.12rem 0.5rem;
+  border-radius: 0.3rem;
+  background: rgba(255, 255, 255, 0.85);
+  color: #52525b;
+  font-size: 0.68rem;
 }
 
 .tu-map-toast {
   position: absolute;
-  top: 4.5rem;
+  top: 4.25rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 25;
@@ -695,16 +893,16 @@ a:hover {
   position: absolute;
   left: 1rem;
   bottom: 1rem;
-  width: min(440px, calc(100% - 2rem));
+  width: min(430px, calc(100% - 5.5rem));
   max-height: calc(100% - 5.5rem);
   overflow-y: auto;
   z-index: 20;
   background: #ffffff;
-  border: 1px solid var(--tu-border-soft);
+  border: 1px solid rgba(9, 9, 11, 0.08);
   border-top: 3px solid var(--tu-red);
   border-radius: var(--tu-radius-lg);
   padding: 1.15rem 1.25rem;
-  box-shadow: var(--tu-shadow-md);
+  box-shadow: 0 14px 34px -8px rgba(9, 9, 11, 0.22);
 }
 
 .tu-map-drawer {
@@ -715,6 +913,7 @@ a:hover {
   height: 100%;
   min-width: 300px;
   overflow: hidden;
+  box-shadow: -2px 0 12px rgba(9, 9, 11, 0.04);
 }
 
 .tu-map-drawer-header {
@@ -722,6 +921,11 @@ a:hover {
   border-bottom: 1px solid var(--tu-border-soft);
   background: #ffffff;
   flex-shrink: 0;
+}
+
+.tu-map-search-box .input-group-text,
+.tu-map-search-box .form-control {
+  border-color: var(--tu-border);
 }
 
 .tu-map-drawer-body {
