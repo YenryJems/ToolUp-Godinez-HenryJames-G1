@@ -329,7 +329,9 @@ class ToolUpUIRoutesTests(TestCase):
     def setUp(self) -> None:
         from datetime import timedelta
         from decimal import Decimal
+
         from django.utils import timezone
+
         from bookings.models import Booking
         from services.models import ServiceCategory
         from technicians.models import TechnicianProfile, VerificationDocument
@@ -526,7 +528,9 @@ class ToolUpUIRoutesTests(TestCase):
 
     def test_end_to_end_booking_lifecycle_and_double_booking_guard(self) -> None:
         from datetime import timedelta
+
         from django.utils import timezone
+
         from bookings.models import Booking
         from reviews.models import Review
 
@@ -626,6 +630,7 @@ class DatabaseConfigurationTests(TestCase):
 
     def test_falls_back_to_sqlite_when_postgres_vars_unset(self) -> None:
         from pathlib import Path
+
         from toolup.settings import build_database_config
 
         cfg = build_database_config({}, Path("/tmp/project"))
@@ -634,6 +639,7 @@ class DatabaseConfigurationTests(TestCase):
 
     def test_parses_supabase_database_url_and_transaction_pooler(self) -> None:
         from pathlib import Path
+
         from toolup.settings import build_database_config
 
         cfg = build_database_config(
@@ -654,6 +660,7 @@ class DatabaseConfigurationTests(TestCase):
 
     def test_parses_individual_db_fields_for_session_pooler(self) -> None:
         from pathlib import Path
+
         from toolup.settings import build_database_config
 
         cfg = build_database_config(
@@ -673,6 +680,7 @@ class DatabaseConfigurationTests(TestCase):
 
     def test_falls_back_to_sqlite_when_password_is_placeholder(self) -> None:
         from pathlib import Path
+
         from toolup.settings import build_database_config
 
         cfg = build_database_config(
@@ -687,6 +695,7 @@ class DatabaseConfigurationTests(TestCase):
 
     def test_uses_tmp_sqlite_on_vercel_when_postgres_unset(self) -> None:
         from pathlib import Path
+
         from toolup.settings import build_database_config
 
         cfg = build_database_config({"VERCEL": "1"}, Path("/var/task"))
@@ -695,6 +704,7 @@ class DatabaseConfigurationTests(TestCase):
 
     def test_vercel_wsgi_and_static_and_host_settings(self) -> None:
         from django.conf import settings
+
         from toolup import wsgi
 
         self.assertTrue(hasattr(wsgi, "app"))
@@ -714,7 +724,9 @@ class SeedTestAccountsCommandTests(TestCase):
 
     def test_seed_test_accounts_creates_and_updates_three_roles(self) -> None:
         from io import StringIO
+
         from django.core.management import call_command
+
         from accounts.management.commands.seed_test_accounts import DEMO_PASSWORD
         from bookings.models import Booking
         from reviews.models import Review

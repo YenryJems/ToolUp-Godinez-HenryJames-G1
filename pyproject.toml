@@ -1,0 +1,14 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+exclude = [
+    ".venv",
+    ".agent",
+    "agent",
+    "**/migrations/*",
+]
+
+[tool.ruff.lint]
+ignore = [
+    "RUF012",  # Django models, forms, and CBVs intentionally define class-level lists/dicts
+]
