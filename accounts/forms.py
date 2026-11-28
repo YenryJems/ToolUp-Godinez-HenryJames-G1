@@ -24,7 +24,7 @@ class CustomUserRegistrationForm(BootstrapFormMixin, UserCreationForm):
 
     PUBLIC_ROLE_CHOICES = (
         (CustomUser.Role.CLIENT, "Client (Homeowner)"),
-        (CustomUser.Role.TECHNICIAN, "Technician (Handyman)"),
+        (CustomUser.Role.TECHNICIAN, "Service Provider"),
     )
 
     first_name = forms.CharField(max_length=150, required=True, label="First Name")

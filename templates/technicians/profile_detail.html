@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ technician.full_name }} | Verified Technician | ToolUp{% endblock %}
+{% block title %}{{ technician.full_name }} | Verified Service Provider | ToolUp{% endblock %}
 
 {% block content %}
 <div class="mb-3">
@@ -110,7 +110,7 @@
 
       {% if user.is_authenticated and user.is_client and technician.is_accepting_bookings %}
         <a href="{% url 'booking_create' technician.id %}" class="btn btn-warning btn-lg w-100 fw-semibold">
-          <i class="bi bi-calendar-check me-1"></i>Book This Technician
+          <i class="bi bi-calendar-check me-1"></i>Book This Service Provider
         </a>
       {% elif not user.is_authenticated %}
         <a href="{% url 'accounts:login' %}" class="btn btn-dark w-100 fw-semibold">

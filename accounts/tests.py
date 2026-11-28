@@ -166,7 +166,11 @@ class AuthenticationAndRoleDashboardTests(TestCase):
     def test_login_routes_each_role_to_correct_dashboard(self) -> None:
         role_targets = [
             (self.client_user, reverse("accounts:client_dashboard"), "Client Dashboard"),
-            (self.tech_user, reverse("accounts:technician_dashboard"), "Technician Dashboard"),
+            (
+                self.tech_user,
+                reverse("accounts:technician_dashboard"),
+                "Service Provider Dashboard",
+            ),
             (self.admin_user, reverse("accounts:admin_dashboard"), "Admin Dashboard"),
         ]
         for user, expected_url, expected_heading in role_targets:
@@ -440,7 +444,7 @@ class ToolUpUIRoutesTests(TestCase):
     def test_home_and_directory_filters_only_verified_technicians(self) -> None:
         home_resp = self.client.get(reverse("home"))
         self.assertEqual(home_resp.status_code, 200)
-        self.assertContains(home_resp, "Quick Technician Search")
+        self.assertContains(home_resp, "Quick Service Provider Search")
 
         dir_resp = self.client.get(reverse("directory"))
         self.assertEqual(dir_resp.status_code, 200)
@@ -456,7 +460,7 @@ class ToolUpUIRoutesTests(TestCase):
 
         empty_resp = self.client.get(reverse("directory"), {"q": "nonexistent_xyz_issue"})
         self.assertEqual(empty_resp.status_code, 200)
-        self.assertContains(empty_resp, "No Verified Technicians Match Your Filters")
+        self.assertContains(empty_resp, "No Verified Service Providers Match Your Filters")
 
     def test_technician_public_profile_renders_and_hides_unverified(self) -> None:
         resp = self.client.get(reverse("technician_detail", args=[self.tech_profile.pk]))

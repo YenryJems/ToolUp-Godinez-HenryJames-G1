@@ -1,6 +1,6 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
   <div class="small text-muted">
-    Showing <strong class="text-dark">{{ technicians|length }}</strong> verified technician{{ technicians|length|pluralize }}
+    Showing <strong class="text-dark">{{ technicians|length }}</strong> verified service provider{{ technicians|length|pluralize }}
     {% if selected_barangay %} in <strong>Brgy. {{ selected_barangay }}</strong>{% endif %}
     {% if query %} matching "<strong>{{ query }}</strong>"{% endif %}
   </div>
@@ -18,5 +18,5 @@
     {% endfor %}
   </div>
 {% else %}
-  {% include "components/_empty_state.html" with icon="bi-search" title="No Verified Technicians Match Your Filters" message="Try clearing your keyword, picking another Cebu City barangay, or switching trade categories." cta_url="directory" cta_label="Reset Filters" %}
+  {% include "components/_empty_state.html" with icon="bi-search" title="No Verified Service Providers Match Your Filters" message="Try clearing your keyword, picking another Cebu City barangay, or switching trade categories." cta_url="directory" cta_label="Reset Filters" %}
 {% endif %}

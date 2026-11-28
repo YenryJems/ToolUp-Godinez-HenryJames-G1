@@ -7,16 +7,16 @@
   <div class="row align-items-center g-4 position-relative" style="z-index: 1;">
     <div class="col-lg-7">
       <span class="badge bg-warning text-dark fw-semibold px-3 py-2 rounded-pill mb-3">
-        <i class="bi bi-shield-check me-1"></i>Admin-Verified Cebu City Handymen
+        <i class="bi bi-shield-check me-1"></i>Admin-Verified Cebu City Service Providers
       </span>
-      <h1 class="display-5 fw-bold mb-3">Reliable Home Repairs Across All 80 Cebu City Barangays</h1>
+      <h1 class="display-5 fw-bold mb-3">Trusted Service Providers Across All 80 Cebu City Barangays</h1>
       <p class="lead text-light text-opacity-75 mb-4">
-        Search verified local plumbers, electricians, and IT specialists by trade and barangay,
-        pick an open 2-hour visit slot, and review completed jobs with confidence.
+        Connect with admin-verified Cebu City plumbers, electricians, and IT specialists,
+        post repair jobs on the map, and rate completed work with confidence.
       </p>
       <div class="d-flex flex-wrap gap-2">
         <a href="{% url 'directory' %}" class="btn btn-warning btn-lg fw-semibold px-4">
-          <i class="bi bi-search me-1"></i>Browse Directory
+          <i class="bi bi-search me-1"></i>Browse Service Providers
         </a>
         <a href="{% url 'accounts:register' %}" class="btn btn-outline-light btn-lg px-4">
           Create Account
@@ -27,7 +27,7 @@
     <div class="col-lg-5">
       <div class="bg-white text-dark rounded-4 p-4 shadow">
         <h2 class="h5 fw-bold mb-3">
-          <i class="bi bi-lightning-charge-fill text-warning me-1"></i>Quick Technician Search
+          <i class="bi bi-lightning-charge-fill text-warning me-1"></i>Quick Service Provider Search
         </h2>
         <form method="get" action="{% url 'directory' %}">
           <div class="mb-3">

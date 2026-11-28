@@ -1,31 +1,33 @@
-/* ToolUp Modern Design System — Built on Bootstrap 5 */
+/* ToolUp Brand Design System — Red / White / Yellow Theme on Bootstrap 5 */
 :root {
-  --tu-navy: #0f172a;
-  --tu-navy-light: #1e293b;
-  --tu-amber: #f59e0b;
-  --tu-amber-dark: #d97706;
-  --tu-surface: #f8fafc;
+  --tu-red: #dc2626;
+  --tu-red-dark: #b91c1c;
+  --tu-red-soft: #fef2f2;
+  --tu-yellow: #facc15;
+  --tu-yellow-dark: #eab308;
+  --tu-ink: #111827;
+  --tu-surface: #ffffff;
+  --tu-surface-alt: #f9fafb;
   --tu-card: #ffffff;
-  --tu-border: #e2e8f0;
-  --tu-muted: #64748b;
+  --tu-border: #e5e7eb;
+  --tu-muted: #6b7280;
   --tu-radius: 0.9rem;
-  --tu-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --tu-shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -4px rgba(15, 23, 42, 0.05);
+  --tu-shadow-sm: 0 1px 3px rgba(17, 24, 39, 0.06), 0 1px 2px rgba(17, 24, 39, 0.04);
+  --tu-shadow-md: 0 10px 25px -5px rgba(220, 38, 38, 0.12), 0 4px 10px -4px rgba(17, 24, 39, 0.06);
   --tu-sidebar-width: 264px;
 }
 
 body {
   background-color: var(--tu-surface);
-  color: var(--tu-navy);
+  color: var(--tu-ink);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Top Navbar */
+/* Primary Red Navbar */
 .tu-navbar {
-  background: rgba(15, 23, 42, 0.96);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(90deg, var(--tu-red-dark) 0%, var(--tu-red) 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .tu-brand {
@@ -39,17 +41,61 @@ body {
   width: 32px;
   height: 32px;
   border-radius: 0.55rem;
-  background: linear-gradient(135deg, var(--tu-amber), var(--tu-amber-dark));
-  color: var(--tu-navy);
+  background: var(--tu-yellow);
+  color: var(--tu-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 1rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
 
-/* Hero Banner */
+/* Yellow Primary Action Buttons */
+.btn-warning,
+.tu-btn-yellow {
+  background-color: var(--tu-yellow);
+  border-color: var(--tu-yellow-dark);
+  color: var(--tu-ink);
+  font-weight: 600;
+}
+
+.btn-warning:hover,
+.btn-warning:focus,
+.tu-btn-yellow:hover,
+.tu-btn-yellow:focus {
+  background-color: var(--tu-yellow-dark);
+  border-color: var(--tu-yellow-dark);
+  color: var(--tu-ink);
+}
+
+.btn-dark {
+  background-color: var(--tu-red);
+  border-color: var(--tu-red-dark);
+  color: #ffffff;
+}
+
+.btn-dark:hover,
+.btn-dark:focus {
+  background-color: var(--tu-red-dark);
+  border-color: var(--tu-red-dark);
+  color: #ffffff;
+}
+
+.btn-outline-dark {
+  color: var(--tu-red-dark);
+  border-color: var(--tu-red);
+}
+
+.btn-outline-dark:hover,
+.btn-outline-dark:focus {
+  background-color: var(--tu-red);
+  border-color: var(--tu-red);
+  color: #ffffff;
+}
+
+/* Red Hero Banner */
 .tu-hero {
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #1e3a5f 100%);
+  background: linear-gradient(135deg, var(--tu-red-dark) 0%, var(--tu-red) 62%, #ef4444 100%);
   color: #ffffff;
   border-radius: 1.25rem;
   position: relative;
@@ -60,24 +106,25 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 88% 18%, rgba(245, 158, 11, 0.18), transparent 45%);
+  background: radial-gradient(circle at 88% 18%, rgba(250, 204, 21, 0.25), transparent 45%);
   pointer-events: none;
 }
 
-/* Dashboard App Shell */
+/* Dashboard App Shell — Clean White Workspace + Red Accent Sidebar */
 .tu-shell {
   display: flex;
   min-height: 100vh;
+  background: var(--tu-surface-alt);
 }
 
 .tu-sidebar {
   width: var(--tu-sidebar-width);
-  background: var(--tu-navy);
-  color: #e2e8f0;
+  background: var(--tu-red-dark);
+  color: #ffffff;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .tu-sidebar-link {
@@ -86,7 +133,7 @@ body {
   gap: 0.7rem;
   padding: 0.65rem 0.95rem;
   border-radius: 0.65rem;
-  color: #cbd5e1;
+  color: rgba(255, 255, 255, 0.88);
   text-decoration: none;
   font-weight: 500;
   font-size: 0.94rem;
@@ -94,14 +141,14 @@ body {
 }
 
 .tu-sidebar-link:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
 }
 
 .tu-sidebar-link.active {
-  background: rgba(245, 158, 11, 0.16);
-  color: #fde68a;
-  font-weight: 600;
+  background: var(--tu-yellow);
+  color: var(--tu-ink);
+  font-weight: 700;
 }
 
 .tu-shell-main {
@@ -109,11 +156,12 @@ body {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  background: var(--tu-surface);
 }
 
 .tu-shell-topbar {
   background: #ffffff;
-  border-bottom: 1px solid var(--tu-border);
+  border-bottom: 2px solid var(--tu-red-soft);
   position: sticky;
   top: 0;
   z-index: 1020;
@@ -134,7 +182,7 @@ body {
 .tu-card-hover:hover {
   transform: translateY(-3px);
   box-shadow: var(--tu-shadow-md);
-  border-color: #cbd5e1;
+  border-color: #fca5a5;
 }
 
 /* Avatar Initials */
@@ -142,8 +190,8 @@ body {
   width: 48px;
   height: 48px;
   border-radius: 0.85rem;
-  background: linear-gradient(135deg, #0f172a, #334155);
-  color: #fde68a;
+  background: linear-gradient(135deg, var(--tu-red-dark), var(--tu-red));
+  color: var(--tu-yellow);
   font-weight: 700;
   font-size: 1.05rem;
   display: inline-flex;
@@ -164,7 +212,7 @@ body {
   border-radius: 999px;
   border: 1px solid var(--tu-border);
   background: #ffffff;
-  color: var(--tu-navy);
+  color: var(--tu-ink);
   padding: 0.4rem 0.95rem;
   font-size: 0.88rem;
   font-weight: 500;
@@ -176,13 +224,13 @@ body {
 }
 
 .tu-pill-btn:hover {
-  border-color: var(--tu-navy);
-  color: var(--tu-navy);
+  border-color: var(--tu-red);
+  color: var(--tu-red);
 }
 
 .tu-pill-btn.active {
-  background: var(--tu-navy);
-  border-color: var(--tu-navy);
+  background: var(--tu-red);
+  border-color: var(--tu-red);
   color: #ffffff;
 }
 
@@ -198,11 +246,11 @@ body {
   letter-spacing: 0.02em;
 }
 
-.tu-status-pending { background: #fef3c7; color: #92400e; }
-.tu-status-accepted { background: #dbeafe; color: #1e40af; }
+.tu-status-pending { background: #fef9c3; color: #854d0e; }
+.tu-status-accepted, .tu-status-open { background: #fee2e2; color: #991b1b; }
 .tu-status-completed, .tu-status-approved { background: #dcfce7; color: #166534; }
-.tu-status-cancelled, .tu-status-rejected { background: #fee2e2; color: #991b1b; }
-.tu-status-missing { background: #f1f5f9; color: #475569; }
+.tu-status-cancelled, .tu-status-rejected, .tu-status-disapproved { background: #fecaca; color: #7f1d1d; }
+.tu-status-missing { background: #f3f4f6; color: #4b5563; }
 
 /* Interactive Time Slot Cards */
 .tu-slot-input {
@@ -224,20 +272,20 @@ body {
 }
 
 .tu-slot-card:hover:not(.is-taken) {
-  border-color: #94a3b8;
-  background: #f8fafc;
+  border-color: var(--tu-red);
+  background: var(--tu-red-soft);
 }
 
 .tu-slot-input:checked + .tu-slot-card {
-  border-color: var(--tu-navy);
-  background: #f1f5f9;
-  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+  border-color: var(--tu-red);
+  background: var(--tu-red-soft);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
 }
 
 .tu-slot-card.is-taken {
-  background: #f8fafc;
+  background: #f9fafb;
   border-style: dashed;
-  color: #94a3b8;
+  color: #9ca3af;
   cursor: not-allowed;
   opacity: 0.75;
 }
@@ -248,7 +296,7 @@ body {
   border: none;
   padding: 0.15rem 0.25rem;
   font-size: 2rem;
-  color: #cbd5e1;
+  color: #d1d5db;
   cursor: pointer;
   transition: transform 0.12s ease, color 0.12s ease;
 }
@@ -258,14 +306,14 @@ body {
 }
 
 .tu-star-btn.is-active {
-  color: var(--tu-amber);
+  color: var(--tu-yellow-dark);
 }
 
 /* File Dropzone */
 .tu-dropzone {
-  border: 2px dashed #cbd5e1;
+  border: 2px dashed #fca5a5;
   border-radius: var(--tu-radius);
-  background: #f8fafc;
+  background: var(--tu-red-soft);
   padding: 1.5rem;
   text-align: center;
   transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -274,8 +322,8 @@ body {
 
 .tu-dropzone:hover,
 .tu-dropzone.is-dragover {
-  border-color: var(--tu-navy);
-  background: #f1f5f9;
+  border-color: var(--tu-red);
+  background: #fee2e2;
 }
 
 /* Loading State for Live Containers */

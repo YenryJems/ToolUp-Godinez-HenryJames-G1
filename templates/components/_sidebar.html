@@ -12,7 +12,7 @@
 
   <nav class="d-flex flex-column gap-1 mb-4">
     <a href="{% url 'directory' %}" class="tu-sidebar-link {% if current_url == 'directory' %}active{% endif %}">
-      <i class="bi bi-search"></i> Find Handymen
+      <i class="bi bi-search"></i> Service Providers
     </a>
 
     {% if user.is_admin_role %}
@@ -24,7 +24,7 @@
       </a>
     {% elif user.is_technician %}
       <a href="{% url 'accounts:technician_dashboard' %}" class="tu-sidebar-link {% if current_url == 'technician_dashboard' %}active{% endif %}">
-        <i class="bi bi-speedometer2"></i> Technician Dashboard
+        <i class="bi bi-speedometer2"></i> Service Provider Dashboard
       </a>
       <a href="{% url 'technician_profile_edit' %}" class="tu-sidebar-link {% if current_url == 'technician_profile_edit' %}active{% endif %}">
         <i class="bi bi-sliders"></i> Service Options

@@ -246,6 +246,9 @@ SUPABASE_STORAGE_BUCKET = os.environ.get("SUPABASE_STORAGE_BUCKET", "verificatio
 MAX_DOCUMENT_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
 ALLOWED_DOCUMENT_EXTENSIONS = (".pdf", ".jpg", ".jpeg", ".png")
 
+# Google Maps JavaScript API
+GOOGLE_MAPS_API_KEY = os.environ.get("GOOGLE_MAPS_API_KEY", "").strip()
+
 
 # Email
 MAILERS = {

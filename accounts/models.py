@@ -3,13 +3,15 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
+from config.constants import CEBU_CITY_BARANGAYS
+
 
 class CustomUser(AbstractUser):
-    """Platform user supporting Client, Technician, and Admin roles."""
+    """Platform user supporting Client, Service Provider, and Admin roles."""
 
     class Role(models.TextChoices):
-        CLIENT = "CLIENT", "Client (Homeowner)"
-        TECHNICIAN = "TECHNICIAN", "Technician (Handyman)"
+        CLIENT = "CLIENT", "Client"
+        TECHNICIAN = "TECHNICIAN", "Service Provider"
         ADMIN = "ADMIN", "Administrator"
 
     email = models.EmailField("email address", unique=True)
@@ -21,6 +23,14 @@ class CustomUser(AbstractUser):
         default=Role.CLIENT,
     )
     contact_number = models.CharField(max_length=20, blank=True, default="")
+    barangay = models.CharField(
+        max_length=100,
+        choices=CEBU_CITY_BARANGAYS,
+        blank=True,
+        default="",
+    )
+    bio = models.TextField(blank=True, default="")
+    is_verified = models.BooleanField(default=False)
 
     REQUIRED_FIELDS = ["email", "first_name", "last_name"]
 
@@ -41,8 +51,13 @@ class CustomUser(AbstractUser):
 
     @property
     def is_technician(self) -> bool:
-        """Return True if the user holds the Technician role."""
+        """Return True if the user holds the Service Provider role."""
         return self.role == self.Role.TECHNICIAN
+
+    @property
+    def is_service_provider(self) -> bool:
+        """Alias for is_technician matching the Service Provider domain term."""
+        return self.is_technician
 
     @property
     def is_admin_role(self) -> bool:
