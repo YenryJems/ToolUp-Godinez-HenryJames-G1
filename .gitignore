@@ -2,6 +2,8 @@
 .agent/
 agent/
 agent.zip
+DECISIONS.md
+PROGRESS.md
 
 # Python / Virtual Environment
 .venv/
