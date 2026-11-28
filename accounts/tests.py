@@ -166,7 +166,11 @@ class AuthenticationAndRoleDashboardTests(TestCase):
     def test_login_routes_each_role_to_correct_dashboard(self) -> None:
         role_targets = [
             (self.client_user, reverse("accounts:client_dashboard"), "Client Dashboard"),
-            (self.tech_user, reverse("accounts:technician_dashboard"), "Technician Dashboard"),
+            (
+                self.tech_user,
+                reverse("accounts:technician_dashboard"),
+                "Service Provider Dashboard",
+            ),
             (self.admin_user, reverse("accounts:admin_dashboard"), "Admin Dashboard"),
         ]
         for user, expected_url, expected_heading in role_targets:
@@ -440,7 +444,7 @@ class ToolUpUIRoutesTests(TestCase):
     def test_home_and_directory_filters_only_verified_technicians(self) -> None:
         home_resp = self.client.get(reverse("home"))
         self.assertEqual(home_resp.status_code, 200)
-        self.assertContains(home_resp, "Quick Technician Search")
+        self.assertContains(home_resp, "Quick Service Provider Search")
 
         dir_resp = self.client.get(reverse("directory"))
         self.assertEqual(dir_resp.status_code, 200)
@@ -456,7 +460,7 @@ class ToolUpUIRoutesTests(TestCase):
 
         empty_resp = self.client.get(reverse("directory"), {"q": "nonexistent_xyz_issue"})
         self.assertEqual(empty_resp.status_code, 200)
-        self.assertContains(empty_resp, "No Verified Technicians Match Your Filters")
+        self.assertContains(empty_resp, "No Verified Service Providers Match Your Filters")
 
     def test_technician_public_profile_renders_and_hides_unverified(self) -> None:
         resp = self.client.get(reverse("technician_detail", args=[self.tech_profile.pk]))
@@ -468,6 +472,68 @@ class ToolUpUIRoutesTests(TestCase):
             reverse("technician_detail", args=[self.unverified_profile.pk])
         )
         self.assertEqual(unverified_resp.status_code, 404)
+
+        # Unrelated client still gets 404 on unverified profile
+        self.client.force_login(self.client_user)
+        self.assertEqual(
+            self.client.get(
+                reverse("technician_detail", args=[self.unverified_profile.pk])
+            ).status_code,
+            404,
+        )
+
+        # Owning service provider and Admin can preview unverified profile in Preview Mode
+        self.client.force_login(self.unverified_tech_user)
+        owner_preview = self.client.get(
+            reverse("technician_detail", args=[self.unverified_profile.pk])
+        )
+        self.assertEqual(owner_preview.status_code, 200)
+        self.assertContains(owner_preview, "Preview Mode")
+
+        self.client.force_login(self.admin_user)
+        admin_preview = self.client.get(
+            reverse("technician_detail", args=[self.unverified_profile.pk])
+        )
+        self.assertEqual(admin_preview.status_code, 200)
+        self.assertContains(admin_preview, "Preview Mode")
+
+    def test_document_preview_enforces_owner_or_admin_and_supports_user_docs(self) -> None:
+        from technicians.models import VerificationDocument
+
+        preview_url = reverse("document_preview", args=[self.pending_doc.pk])
+        self.assertEqual(self.client.get(preview_url).status_code, 302)
+
+        # Unrelated client and other service provider receive 403
+        self.client.force_login(self.client_user)
+        self.assertEqual(self.client.get(preview_url).status_code, 403)
+        self.client.force_login(self.tech_user)
+        self.assertEqual(self.client.get(preview_url).status_code, 403)
+
+        # Owning service provider and Admin receive 200
+        self.client.force_login(self.unverified_tech_user)
+        owner_resp = self.client.get(preview_url)
+        self.assertEqual(owner_resp.status_code, 200)
+        self.assertContains(owner_resp, "test_license.pdf")
+
+        self.client.force_login(self.admin_user)
+        admin_resp = self.client.get(preview_url)
+        self.assertEqual(admin_resp.status_code, 200)
+        self.assertContains(admin_resp, "Clarisse Mendoza")
+
+        # Client-owned VerificationDocument (technician=None) serializes and previews cleanly
+        client_doc = VerificationDocument.objects.create(
+            user=self.client_user,
+            technician=None,
+            document_type=VerificationDocument.DocumentType.GOVERNMENT_ID,
+            file_path="verification_docs/client_id.png",
+            status=VerificationDocument.Status.PENDING,
+        )
+        client_doc_url = reverse("document_preview", args=[client_doc.pk])
+        self.assertEqual(self.client.get(client_doc_url).status_code, 200)
+        self.client.force_login(self.client_user)
+        self.assertEqual(self.client.get(client_doc_url).status_code, 200)
+        self.client.force_login(self.other_client)
+        self.assertEqual(self.client.get(client_doc_url).status_code, 403)
 
     def test_technician_ui_routes_enforce_role_and_save_service_options(self) -> None:
         edit_url = reverse("technician_profile_edit")

@@ -1,10 +1,13 @@
 """Technician profile, verification upload, and admin verification queue views."""
 
+import mimetypes
 from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
 from django.contrib import messages
-from django.http import Http404
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import PermissionDenied
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.views.generic import TemplateView
@@ -35,11 +38,18 @@ class TechnicianPublicProfileView(TemplateView):
         context = super().get_context_data(**kwargs)
         profile = (
             TechnicianProfile.objects.select_related("user", "category")
-            .filter(pk=self.kwargs["pk"], is_verified=True, user__is_active=True)
+            .filter(pk=self.kwargs["pk"], user__is_active=True)
             .first()
         )
         if profile is None:
-            raise Http404("Verified technician profile not found.")
+            raise Http404("Verified service provider profile not found.")
+
+        user = self.request.user
+        can_preview_unverified = user.is_authenticated and (
+            profile.user_id == user.pk or user.is_admin_role
+        )
+        if not profile.is_verified and not can_preview_unverified:
+            raise Http404("Verified service provider profile not found.")
 
         taken = get_taken_slots(profile, timezone.localdate())
         reviews = Review.objects.select_related("client").filter(technician=profile)
@@ -51,6 +61,7 @@ class TechnicianPublicProfileView(TemplateView):
         ]
 
         context["technician"] = serialize_technician(profile, taken_slots=taken)
+        context["is_preview_unverified"] = not profile.is_verified
         context["reviews"] = [serialize_review(r) for r in reviews]
         context["time_slots"] = TIME_SLOTS
         context["verified_docs"] = approved_labels or [
@@ -189,7 +200,7 @@ class AdminVerificationQueueView(AdminRequiredMixin, TemplateView):
             selected_status = "PENDING"
 
         base_qs = VerificationDocument.objects.select_related(
-            "technician__user", "technician__category"
+            "technician__user", "technician__category", "user"
         )
         docs_qs = base_qs if selected_status == "ALL" else base_qs.filter(status=selected_status)
 
@@ -250,3 +261,42 @@ class AdminVerificationQueueView(AdminRequiredMixin, TemplateView):
             messages.error(request, "Unsupported verification queue action.")
 
         return redirect("admin_verification_queue")
+
+
+class VerificationDocumentPreviewView(LoginRequiredMixin, TemplateView):
+    """Permission-checked credential viewer restricted strictly to the document owner and Admins."""
+
+    template_name = "technicians/document_preview.html"
+
+    def _get_authorized_document(self) -> VerificationDocument:
+        doc = get_object_or_404(
+            VerificationDocument.objects.select_related(
+                "technician__user", "technician__category", "user"
+            ),
+            pk=self.kwargs["pk"],
+        )
+        owner_id = doc.user_id or (doc.technician.user_id if doc.technician_id else None)
+        if not (self.request.user.is_admin_role or owner_id == self.request.user.pk):
+            raise PermissionDenied("Only the document owner and ToolUp Admins can view credentials.")
+        return doc
+
+    def get(self, request, *args, **kwargs):
+        doc = self._get_authorized_document()
+        if request.GET.get("raw") == "1" and doc.file_path and doc.file_path.storage.exists(doc.file_path.name):
+            content_type, _ = mimetypes.guess_type(doc.file_path.name)
+            return FileResponse(
+                doc.file_path.open("rb"),
+                content_type=content_type or "application/octet-stream",
+            )
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs) -> dict:
+        context = super().get_context_data(**kwargs)
+        doc = self._get_authorized_document()
+        file_exists = bool(doc.file_path and doc.file_path.storage.exists(doc.file_path.name))
+        ext = "." + doc.file_path.name.rsplit(".", 1)[-1].lower() if doc.file_path and "." in doc.file_path.name else ""
+        context["doc"] = serialize_document(doc)
+        context["file_exists"] = file_exists
+        context["is_image"] = ext in {".jpg", ".jpeg", ".png"}
+        context["is_pdf"] = ext == ".pdf"
+        return context

@@ -1,7 +1,7 @@
 {% extends "dashboard_base.html" %}
 
 {% block title %}Service Options | ToolUp{% endblock %}
-{% block topbar_subtitle %}Technician Profile{% endblock %}
+{% block topbar_subtitle %}Service Provider Listing{% endblock %}
 {% block topbar_title %}Service Options{% endblock %}
 
 {% block dashboard_content %}
@@ -10,8 +10,8 @@
     <div class="tu-card p-4 p-md-5">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 pb-3 border-bottom">
         <div>
-          <h2 class="h5 fw-bold mb-1">Manage Trade & Availability</h2>
-          <p class="small text-muted mb-0">These details appear on your public Cebu City directory card once verified.</p>
+          <h2 class="h5 fw-bold mb-1">Manage Specialty & Availability</h2>
+          <p class="small text-muted mb-0">Configure how your service provider card appears in the Cebu City directory.</p>
         </div>
         {% if tech_profile.is_verified %}
           <span class="tu-status tu-status-approved"><i class="bi bi-patch-check-fill"></i>Verified</span>
@@ -25,7 +25,7 @@
 
         <div class="row g-3">
           <div class="col-md-6">
-            <label for="id_category" class="form-label small fw-semibold">Service Category <span class="text-danger">*</span></label>
+            <label for="id_category" class="form-label small fw-medium mb-1">Service Category <span class="text-danger">*</span></label>
             <select id="id_category" name="category" class="form-select" required>
               {% for cat in categories %}
                 <option value="{{ cat.slug }}" {% if tech_profile.category_slug == cat.slug %}selected{% endif %}>
@@ -36,7 +36,7 @@
           </div>
 
           <div class="col-md-6">
-            <label for="id_barangay" class="form-label small fw-semibold">Cebu City Barangay <span class="text-danger">*</span></label>
+            <label for="id_barangay" class="form-label small fw-medium mb-1">Cebu City Barangay <span class="text-danger">*</span></label>
             <select id="id_barangay" name="barangay" class="form-select" required>
               {% for brgy in barangays %}
                 <option value="{{ brgy }}" {% if tech_profile.barangay == brgy %}selected{% endif %}>
@@ -47,7 +47,7 @@
           </div>
 
           <div class="col-md-6">
-            <label for="id_hourly_rate" class="form-label small fw-semibold">Hourly Rate (PHP) <span class="text-danger">*</span></label>
+            <label for="id_hourly_rate" class="form-label small fw-medium mb-1">Hourly Rate (PHP) <span class="text-danger">*</span></label>
             <div class="input-group">
               <span class="input-group-text">PHP</span>
               <input
@@ -64,7 +64,7 @@
           </div>
 
           <div class="col-md-6 d-flex align-items-end">
-            <div class="form-check form-switch p-2 ps-5 rounded-3 bg-light border w-100">
+            <div class="form-check form-switch p-2 ps-5 rounded-3 border w-100" style="background: var(--tu-canvas);">
               <input
                 class="form-check-input"
                 type="checkbox"
@@ -73,28 +73,31 @@
                 name="is_accepting_bookings"
                 {% if tech_profile.is_accepting_bookings %}checked{% endif %}
               >
-              <label class="form-check-label small fw-semibold" for="id_is_accepting_bookings">
+              <label class="form-check-label small fw-medium" for="id_is_accepting_bookings">
                 Accepting new bookings
               </label>
             </div>
           </div>
 
           <div class="col-12">
-            <label for="id_bio" class="form-label small fw-semibold">Trade Bio & Specialties <span class="text-danger">*</span></label>
+            <label for="id_bio" class="form-label small fw-medium mb-1">Service Bio & Specialties <span class="text-danger">*</span></label>
             <textarea
               id="id_bio"
               name="bio"
               rows="4"
               class="form-control"
-              placeholder="Describe the household issues you fix (searchable by clients)..."
+              placeholder="Describe the repair issues you handle (searchable by Cebu City clients)..."
               required
             >{{ tech_profile.bio }}</textarea>
           </div>
         </div>
 
-        <div class="d-flex gap-2 mt-4 pt-3 border-top">
-          <button type="submit" class="btn btn-dark px-4 fw-semibold" data-loading-text="Saving...">Save Service Options</button>
-          <a href="{% url 'accounts:technician_dashboard' %}" class="btn btn-outline-secondary">Back to Dashboard</a>
+        <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+          <button type="submit" class="btn btn-dark px-4" data-loading-text="Saving...">Save Service Options</button>
+          <a href="{% url 'technician_detail' tech_profile.id %}" class="btn tu-btn-ghost">
+            <i class="bi bi-eye me-1"></i>Preview Listing
+          </a>
+          <a href="{% url 'accounts:technician_dashboard' %}" class="btn tu-btn-ghost">Back to Dashboard</a>
         </div>
       </form>
     </div>

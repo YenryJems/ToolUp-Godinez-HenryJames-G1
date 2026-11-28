@@ -8,21 +8,21 @@
 <div class="row g-4">
   <div class="col-lg-5">
     <div class="tu-card p-4">
-      <h2 class="h5 fw-bold mb-1">Upload Credential</h2>
+      <h2 class="h6 fw-bold mb-1">Upload Credential</h2>
       <p class="small text-muted mb-3">
-        Submit clear scans of your credentials for Admin verification. Only you and ToolUp Admins can view these files.
+        Submit clear scans for Admin verification. Access is restricted strictly to you and ToolUp Admins.
       </p>
 
       <div class="mb-4">
-        <div class="d-flex justify-content-between small fw-semibold mb-1">
-          <span>Approval Progress</span>
-          <span>{{ approved_count }} / 3 Approved</span>
+        <div class="d-flex justify-content-between small fw-medium mb-1">
+          <span class="text-muted">Approval Progress</span>
+          <span class="fw-semibold text-dark">{{ approved_count }} / 3 Approved</span>
         </div>
-        <div class="progress" style="height: 8px;">
+        <div class="progress rounded-pill" style="height: 6px; background: var(--tu-subtle);">
           <div
-            class="progress-bar bg-success"
+            class="progress-bar"
             role="progressbar"
-            style="width: {{ progress_percent }}%;"
+            style="width: {{ progress_percent }}%; background-color: var(--tu-red);"
             aria-valuenow="{{ progress_percent }}"
             aria-valuemin="0"
             aria-valuemax="100"
@@ -34,7 +34,7 @@
         {% csrf_token %}
 
         <div class="mb-3">
-          <label for="id_document_type" class="form-label small fw-semibold">Document Type <span class="text-danger">*</span></label>
+          <label for="id_document_type" class="form-label small fw-medium mb-1">Document Type <span class="text-danger">*</span></label>
           <select id="id_document_type" name="document_type" class="form-select" required>
             <option value="GOVERNMENT_ID">Government / Valid ID</option>
             <option value="BARANGAY_CLEARANCE">Barangay Clearance</option>
@@ -43,10 +43,12 @@
         </div>
 
         <div class="mb-4">
-          <label class="form-label small fw-semibold">Document File <span class="text-danger">*</span></label>
+          <label class="form-label small fw-medium mb-1">Document File <span class="text-danger">*</span></label>
           <div class="tu-dropzone" data-upload-dropzone>
-            <i class="bi bi-cloud-arrow-up fs-2 text-muted d-block mb-1"></i>
-            <div class="fw-semibold small">Click or drag file here</div>
+            <div class="tu-icon-box tu-icon-red mx-auto mb-2">
+              <i class="bi bi-cloud-arrow-up"></i>
+            </div>
+            <div class="fw-semibold small text-dark">Click or drag credential file here</div>
             <div class="small text-muted mt-1" data-file-preview>PDF, JPG, or PNG up to 5 MB</div>
             <input
               type="file"
@@ -59,7 +61,7 @@
           </div>
         </div>
 
-        <button type="submit" class="btn btn-dark w-100 fw-semibold" data-loading-text="Uploading...">
+        <button type="submit" class="btn btn-dark w-100" data-loading-text="Uploading...">
           <i class="bi bi-upload me-1"></i>Submit for Admin Review
         </button>
       </form>
@@ -68,22 +70,27 @@
 
   <div class="col-lg-7">
     <div class="tu-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-3">Your Submitted Documents</h2>
+      <h2 class="h6 fw-bold mb-3">Your Submitted Documents</h2>
       {% if documents %}
         <div class="d-flex flex-column gap-3">
           {% for doc in documents %}
-            <div class="p-3 rounded-3 border bg-light">
-              <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <div class="p-3 rounded-3 border" style="background: var(--tu-canvas);">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div>
-                  <div class="fw-bold small">{{ doc.document_label }}</div>
+                  <div class="fw-semibold small text-dark">{{ doc.document_label }}</div>
                   <div class="small text-muted">
                     <i class="bi bi-file-earmark me-1"></i>{{ doc.file_name }} &middot; Submitted {{ doc.submitted_at }}
                   </div>
                 </div>
-                <span class="tu-status tu-status-{{ doc.status|lower }}">{{ doc.status }}</span>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="tu-status tu-status-{{ doc.status|lower }}">{{ doc.status }}</span>
+                  <a href="{% url 'document_preview' doc.id %}" class="btn tu-btn-ghost btn-sm">
+                    <i class="bi bi-eye me-1"></i>View
+                  </a>
+                </div>
               </div>
               {% if doc.rejection_reason %}
-                <div class="alert alert-danger py-2 px-3 small mt-2 mb-0">
+                <div class="p-2 px-3 rounded-2 small mt-2" style="background: var(--tu-red-soft); border: 1px solid var(--tu-red-border); color: var(--tu-red-hover);">
                   <strong>Admin Feedback:</strong> {{ doc.rejection_reason }}
                 </div>
               {% endif %}

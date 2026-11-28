@@ -16,23 +16,26 @@
         <span class="tu-status tu-status-{{ booking.status|lower }}">{{ booking.status }}</span>
       </div>
 
-      <dl class="row gy-3 mb-0">
-        <dt class="col-sm-4 small text-uppercase text-muted fw-semibold">Technician</dt>
-        <dd class="col-sm-8 fw-semibold mb-0">
-          {{ booking.technician_name }} (Brgy. {{ booking.technician_barangay }}) &middot; PHP {{ booking.hourly_rate }}/hr
+      <dl class="row gy-3 small mb-0">
+        <dt class="col-sm-4 text-muted fw-medium">Service Provider</dt>
+        <dd class="col-sm-8 fw-semibold text-dark mb-0">
+          <a href="{% url 'technician_detail' booking.technician_id %}" class="text-decoration-none">
+            {{ booking.technician_name }}
+          </a>
+          <span class="text-muted fw-normal">(Brgy. {{ booking.technician_barangay }} &middot; PHP {{ booking.hourly_rate }}/hr)</span>
         </dd>
 
-        <dt class="col-sm-4 small text-uppercase text-muted fw-semibold">Client</dt>
-        <dd class="col-sm-8 mb-0">{{ booking.client_name }} ({{ booking.client_contact }})</dd>
+        <dt class="col-sm-4 text-muted fw-medium">Client</dt>
+        <dd class="col-sm-8 text-dark mb-0">{{ booking.client_name }} ({{ booking.client_contact }})</dd>
 
-        <dt class="col-sm-4 small text-uppercase text-muted fw-semibold">Scheduled Date & Slot</dt>
-        <dd class="col-sm-8 fw-semibold mb-0">{{ booking.service_date }} &middot; {{ booking.time_slot_label }}</dd>
+        <dt class="col-sm-4 text-muted fw-medium">Scheduled Date & Slot</dt>
+        <dd class="col-sm-8 fw-semibold text-dark mb-0">{{ booking.service_date }} &middot; {{ booking.time_slot_label }}</dd>
 
-        <dt class="col-sm-4 small text-uppercase text-muted fw-semibold">Service Address</dt>
-        <dd class="col-sm-8 mb-0">{{ booking.service_address }}</dd>
+        <dt class="col-sm-4 text-muted fw-medium">Service Address</dt>
+        <dd class="col-sm-8 text-dark mb-0">{{ booking.service_address }}</dd>
 
-        <dt class="col-sm-4 small text-uppercase text-muted fw-semibold">Issue Description</dt>
-        <dd class="col-sm-8 mb-0">{{ booking.issue_description }}</dd>
+        <dt class="col-sm-4 text-muted fw-medium">Issue Description</dt>
+        <dd class="col-sm-8 text-dark mb-0">{{ booking.issue_description }}</dd>
       </dl>
     </div>
   </div>
@@ -46,23 +49,23 @@
             <form method="post">
               {% csrf_token %}
               <input type="hidden" name="action" value="accept">
-              <button type="submit" class="btn btn-success w-100 fw-semibold">Accept Booking</button>
+              <button type="submit" class="btn btn-dark w-100">Accept Booking</button>
             </form>
             <form method="post">
               {% csrf_token %}
               <input type="hidden" name="action" value="decline">
-              <button type="submit" class="btn btn-outline-danger w-100">Decline Request</button>
+              <button type="submit" class="btn tu-btn-ghost text-danger w-100">Decline Request</button>
             </form>
           {% elif booking.status == "ACCEPTED" %}
             <form method="post">
               {% csrf_token %}
               <input type="hidden" name="action" value="complete">
-              <button type="submit" class="btn btn-primary w-100 fw-semibold">Mark as Completed</button>
+              <button type="submit" class="btn btn-warning w-100">Mark as Completed</button>
             </form>
             <form method="post">
               {% csrf_token %}
               <input type="hidden" name="action" value="cancel">
-              <button type="submit" class="btn btn-outline-danger w-100">Cancel Booking</button>
+              <button type="submit" class="btn tu-btn-ghost text-danger w-100">Cancel Booking</button>
             </form>
           {% else %}
             <p class="small text-muted mb-0">This booking is finalized ({{ booking.status }}).</p>
@@ -72,20 +75,24 @@
             <form method="post">
               {% csrf_token %}
               <input type="hidden" name="action" value="cancel">
-              <button type="submit" class="btn btn-outline-danger w-100">Cancel Booking</button>
+              <button type="submit" class="btn tu-btn-ghost text-danger w-100">Cancel Booking</button>
             </form>
           {% elif booking.status == "COMPLETED" and not booking.has_review %}
-            <a href="{% url 'review_create' booking.id %}" class="btn btn-warning w-100 fw-semibold">
+            <a href="{% url 'review_create' booking.id %}" class="btn btn-warning w-100">
               <i class="bi bi-star-fill me-1"></i>Leave a Review
             </a>
           {% else %}
             <p class="small text-muted mb-0">
-              {% if booking.has_review %}Thank you—your review is published!{% else %}Booking is {{ booking.status }}.{% endif %}
+              {% if booking.has_review %}Your review has been published.{% else %}Booking status: {{ booking.status }}.{% endif %}
             </p>
           {% endif %}
+        {% elif user.is_admin_role %}
+          <p class="small text-muted mb-0">
+            Admin read-only inspection. Status transitions are managed by the client and assigned service provider.
+          </p>
         {% endif %}
 
-        <a href="{% url 'accounts:dashboard' %}" class="btn btn-outline-secondary w-100 mt-2">
+        <a href="{% url 'accounts:dashboard' %}" class="btn tu-btn-ghost w-100 mt-2">
           Back to Dashboard
         </a>
       </div>

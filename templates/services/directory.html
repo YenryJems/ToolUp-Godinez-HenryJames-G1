@@ -1,15 +1,16 @@
 {% extends "base.html" %}
 
-{% block title %}Verified Technician Directory | ToolUp{% endblock %}
+{% block title %}Verified Service Provider Directory | ToolUp{% endblock %}
 
 {% block content %}
 <div class="mb-4">
-  <span class="badge bg-warning-subtle text-dark border border-warning-subtle rounded-pill mb-2">
-    <i class="bi bi-patch-check-fill text-success me-1"></i>Admin-Verified Directory
-  </span>
-  <h1 class="h3 fw-bold mb-1">Find Verified Handymen in Cebu City</h1>
+  <div class="tu-eyebrow mb-2">
+    <i class="bi bi-patch-check-fill"></i>
+    <span>Admin-Verified Cebu City Directory</span>
+  </div>
+  <h1 class="h3 fw-bold mb-1">Service Providers in Cebu City</h1>
   <p class="text-muted small mb-0">
-    Filter live by trade category, household issue keyword, or Cebu City barangay. Only verified, booking-accepting technicians are listed.
+    Filter live by specialty, household repair keyword, or barangay. Every listed provider has passed Admin credential review.
   </p>
 </div>
 
@@ -28,8 +29,8 @@
             name="q"
             value="{{ query }}"
             class="form-control border-start-0"
-            placeholder="Search household issue, trade, or name (e.g., leak, breaker, Wi-Fi)..."
-            aria-label="Search technicians"
+            placeholder="Search issue, specialty, or provider name (e.g., leak, breaker, Wi-Fi)..."
+            aria-label="Search service providers"
           >
         </div>
       </div>
@@ -46,7 +47,7 @@
       </div>
 
       <div class="col-md-2 d-grid">
-        <button type="submit" class="btn btn-dark fw-semibold">Filter</button>
+        <button type="submit" class="btn btn-dark">Filter</button>
       </div>
     </div>
 
@@ -56,7 +57,7 @@
         class="tu-pill-btn {% if not selected_category %}active{% endif %}"
         data-category-pill=""
       >
-        All Trades
+        All Specialties
       </button>
       {% for cat in categories %}
         <button

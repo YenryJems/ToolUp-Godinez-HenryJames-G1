@@ -193,8 +193,14 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         users_qs = CustomUser.objects.order_by("-date_joined", "username")
         pending_docs_qs = VerificationDocument.objects.select_related(
-            "technician__user", "technician__category"
+            "technician__user", "technician__category", "user"
         ).filter(status=VerificationDocument.Status.PENDING)
+        bookings_qs = Booking.objects.select_related(
+            "client",
+            "technician__user",
+            "technician__category",
+            "review",
+        ).order_by("-created_at", "-id")
         context["users_list"] = users_qs
         context["total_users"] = users_qs.count()
         context["client_count"] = users_qs.filter(role=CustomUser.Role.CLIENT).count()
@@ -202,6 +208,8 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
         context["active_users_count"] = users_qs.filter(is_active=True).count()
         context["pending_documents"] = [serialize_document(d) for d in pending_docs_qs]
         context["pending_docs_count"] = pending_docs_qs.count()
+        context["total_bookings_count"] = bookings_qs.count()
+        context["recent_bookings"] = [serialize_booking(b) for b in bookings_qs[:5]]
         return context
 
 

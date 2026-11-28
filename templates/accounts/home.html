@@ -1,37 +1,46 @@
 {% extends "base.html" %}
 
-{% block title %}ToolUp | Trusted Cebu City Handymen{% endblock %}
+{% block title %}ToolUp | Verified Cebu City Service Providers{% endblock %}
 
 {% block content %}
-<section class="tu-hero p-4 p-lg-5 mb-5 shadow-sm">
-  <div class="row align-items-center g-4 position-relative" style="z-index: 1;">
+<section class="tu-hero p-4 p-lg-5 mb-5">
+  <div class="row align-items-center g-4 g-lg-5">
     <div class="col-lg-7">
-      <span class="badge bg-warning text-dark fw-semibold px-3 py-2 rounded-pill mb-3">
-        <i class="bi bi-shield-check me-1"></i>Admin-Verified Cebu City Handymen
-      </span>
-      <h1 class="display-5 fw-bold mb-3">Reliable Home Repairs Across All 80 Cebu City Barangays</h1>
-      <p class="lead text-light text-opacity-75 mb-4">
-        Search verified local plumbers, electricians, and IT specialists by trade and barangay,
-        pick an open 2-hour visit slot, and review completed jobs with confidence.
+      <div class="tu-eyebrow mb-3">
+        <i class="bi bi-patch-check-fill"></i>
+        <span>Admin-Screened Across All 80 Cebu City Barangays</span>
+      </div>
+      <h1 class="display-5 fw-bold mb-3" style="letter-spacing: -0.035em; line-height: 1.12;">
+        Hire verified local <span style="color: var(--tu-red);">service providers</span> with confidence.
+      </h1>
+      <p class="text-muted mb-4" style="font-size: 1.05rem; max-width: 540px;">
+        Connect directly with credential-verified Cebu City plumbers, electricians, and IT specialists.
+        Transparent hourly rates, protected 2-hour booking slots, and verified reviews.
       </p>
-      <div class="d-flex flex-wrap gap-2">
-        <a href="{% url 'directory' %}" class="btn btn-warning btn-lg fw-semibold px-4">
-          <i class="bi bi-search me-1"></i>Browse Directory
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+        <a href="{% url 'directory' %}" class="btn btn-dark btn-lg px-4">
+          <i class="bi bi-search me-1"></i>Browse Service Providers
         </a>
-        <a href="{% url 'accounts:register' %}" class="btn btn-outline-light btn-lg px-4">
-          Create Account
+        <a href="{% url 'accounts:register' %}" class="btn btn-warning btn-lg px-4">
+          Create Free Account
         </a>
+      </div>
+      <div class="d-flex flex-wrap gap-4 pt-2 border-top small text-muted">
+        <span><i class="bi bi-shield-check text-danger me-1"></i>3-Document Admin Screening</span>
+        <span><i class="bi bi-geo-alt text-danger me-1"></i>80 Cebu City Barangays</span>
+        <span><i class="bi bi-star-fill text-warning me-1"></i>Verified Booking Ratings</span>
       </div>
     </div>
 
     <div class="col-lg-5">
-      <div class="bg-white text-dark rounded-4 p-4 shadow">
-        <h2 class="h5 fw-bold mb-3">
-          <i class="bi bi-lightning-charge-fill text-warning me-1"></i>Quick Technician Search
-        </h2>
+      <div class="tu-search-panel p-4">
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <span class="tu-brand-mark"><i class="bi bi-lightning-charge-fill"></i></span>
+          <h2 class="h6 fw-bold mb-0">Quick Service Provider Search</h2>
+        </div>
         <form method="get" action="{% url 'directory' %}">
           <div class="mb-3">
-            <label for="home-q" class="form-label small fw-semibold text-muted">Household Issue or Trade</label>
+            <label for="home-q" class="form-label small fw-medium text-muted mb-1">Issue or Specialty</label>
             <input
               type="text"
               id="home-q"
@@ -41,7 +50,7 @@
             >
           </div>
           <div class="mb-3">
-            <label for="home-category" class="form-label small fw-semibold text-muted">Category</label>
+            <label for="home-category" class="form-label small fw-medium text-muted mb-1">Service Category</label>
             <select id="home-category" name="category" class="form-select">
               <option value="">All Categories</option>
               {% for cat in categories %}
@@ -50,7 +59,7 @@
             </select>
           </div>
           <div class="mb-3">
-            <label for="home-barangay" class="form-label small fw-semibold text-muted">Cebu City Barangay</label>
+            <label for="home-barangay" class="form-label small fw-medium text-muted mb-1">Cebu City Barangay</label>
             <select id="home-barangay" name="barangay" class="form-select">
               <option value="">All 80 Barangays</option>
               {% for brgy in barangays %}
@@ -58,8 +67,8 @@
               {% endfor %}
             </select>
           </div>
-          <button type="submit" class="btn btn-dark w-100 fw-semibold">
-            Find Verified Handymen
+          <button type="submit" class="btn btn-dark w-100 py-2">
+            Find Verified Service Providers
           </button>
         </form>
       </div>
@@ -70,10 +79,10 @@
 <section class="mb-5">
   <div class="d-flex justify-content-between align-items-end mb-3">
     <div>
-      <div class="small text-uppercase text-muted fw-semibold">Trades Available</div>
-      <h2 class="h4 fw-bold mb-0">Browse by Service Category</h2>
+      <div class="small text-uppercase text-muted fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.06em;">Specialties</div>
+      <h2 class="h5 fw-bold mb-0">Browse by Service Category</h2>
     </div>
-    <a href="{% url 'directory' %}" class="small fw-semibold text-decoration-none">View all &rarr;</a>
+    <a href="{% url 'directory' %}" class="small fw-medium text-decoration-none">View directory &rarr;</a>
   </div>
 
   <div class="row g-3">
@@ -81,9 +90,9 @@
       <div class="col-md-4">
         <a href="{% url 'directory' %}?category={{ cat.slug }}" class="text-decoration-none text-dark">
           <div class="tu-card tu-card-hover p-4 h-100">
-            <div class="d-flex align-items-center justify-content-between mb-2">
-              <span class="tu-brand-mark"><i class="bi {{ cat.icon }}"></i></span>
-              <span class="badge bg-light text-dark border">{{ cat.tech_count }} verified</span>
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="tu-icon-box tu-icon-red"><i class="bi {{ cat.icon }}"></i></span>
+              <span class="badge bg-light text-dark border fw-medium">{{ cat.tech_count }} verified</span>
             </div>
             <h3 class="h6 fw-bold mb-1">{{ cat.name }}</h3>
             <p class="small text-muted mb-0">{{ cat.description }}</p>
@@ -95,13 +104,13 @@
 </section>
 
 {% if featured_technicians %}
-<section class="mb-4">
+<section class="mb-2">
   <div class="d-flex justify-content-between align-items-end mb-3">
     <div>
-      <div class="small text-uppercase text-muted fw-semibold">Top Verified Pros</div>
-      <h2 class="h4 fw-bold mb-0">Featured Cebu City Handymen</h2>
+      <div class="small text-uppercase text-muted fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.06em;">Verified Professionals</div>
+      <h2 class="h5 fw-bold mb-0">Featured Cebu City Service Providers</h2>
     </div>
-    <a href="{% url 'directory' %}" class="small fw-semibold text-decoration-none">Explore directory &rarr;</a>
+    <a href="{% url 'directory' %}" class="small fw-medium text-decoration-none">Explore all &rarr;</a>
   </div>
 
   <div class="row g-3">

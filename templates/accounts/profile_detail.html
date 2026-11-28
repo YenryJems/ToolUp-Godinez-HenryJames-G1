@@ -1,6 +1,6 @@
 {% extends "dashboard_base.html" %}
 
-{% block title %}My Profile | ToolUp{% endblock %}
+{% block title %}Account Settings | ToolUp{% endblock %}
 {% block topbar_subtitle %}Account Settings{% endblock %}
 {% block topbar_title %}My Profile{% endblock %}
 
@@ -11,34 +11,41 @@
       <div class="p-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div class="d-flex align-items-center gap-3">
           <div class="tu-avatar">
-            {{ profile_user.first_name|slice:":1"|upper }}{{ profile_user.last_name|slice:":1"|upper }}
+            {{ profile_user.first_name|slice:":1"|default:profile_user.username|slice:":1"|upper }}{{ profile_user.last_name|slice:":1"|upper }}
           </div>
           <div>
             <h2 class="h5 fw-bold mb-0">{{ profile_user.get_full_name|default:profile_user.username }}</h2>
-            <span class="badge bg-light text-dark border mt-1">{{ profile_user.get_role_display }}</span>
+            <span class="badge bg-light text-dark border fw-medium mt-1">{{ profile_user.get_role_display }}</span>
           </div>
         </div>
-        <a href="{% url 'accounts:profile_edit' %}" class="btn btn-dark btn-sm px-3">
-          <i class="bi bi-pencil-square me-1"></i>Edit Profile
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+          {% if profile_user.is_technician %}
+            <a href="{% url 'technician_profile_edit' %}" class="btn tu-btn-ghost btn-sm">
+              <i class="bi bi-sliders me-1"></i>Service Options
+            </a>
+          {% endif %}
+          <a href="{% url 'accounts:profile_edit' %}" class="btn btn-dark btn-sm px-3">
+            <i class="bi bi-pencil-square me-1"></i>Edit Account
+          </a>
+        </div>
       </div>
 
       <div class="p-4">
-        <dl class="row mb-0 gy-3">
-          <dt class="col-sm-4 small text-uppercase text-muted fw-semibold">Username</dt>
-          <dd class="col-sm-8 fw-semibold mb-0">{{ profile_user.username }}</dd>
+        <dl class="row mb-0 gy-3 small">
+          <dt class="col-sm-4 text-muted fw-medium">Username</dt>
+          <dd class="col-sm-8 fw-semibold text-dark mb-0">{{ profile_user.username }}</dd>
 
-          <dt class="col-sm-4 small text-uppercase text-muted fw-semibold">Full Name</dt>
-          <dd class="col-sm-8 mb-0">{{ profile_user.get_full_name|default:"-" }}</dd>
+          <dt class="col-sm-4 text-muted fw-medium">Full Name</dt>
+          <dd class="col-sm-8 text-dark mb-0">{{ profile_user.get_full_name|default:"-" }}</dd>
 
-          <dt class="col-sm-4 small text-uppercase text-muted fw-semibold">Email Address</dt>
-          <dd class="col-sm-8 mb-0">{{ profile_user.email }}</dd>
+          <dt class="col-sm-4 text-muted fw-medium">Email Address</dt>
+          <dd class="col-sm-8 text-dark mb-0">{{ profile_user.email }}</dd>
 
-          <dt class="col-sm-4 small text-uppercase text-muted fw-semibold">Contact Number</dt>
-          <dd class="col-sm-8 mb-0">{{ profile_user.contact_number|default:"Not provided" }}</dd>
+          <dt class="col-sm-4 text-muted fw-medium">Contact Number</dt>
+          <dd class="col-sm-8 text-dark mb-0">{{ profile_user.contact_number|default:"Not provided" }}</dd>
 
-          <dt class="col-sm-4 small text-uppercase text-muted fw-semibold">Date Joined</dt>
-          <dd class="col-sm-8 mb-0">{{ profile_user.date_joined|date:"F j, Y, g:i A" }}</dd>
+          <dt class="col-sm-4 text-muted fw-medium">Date Joined</dt>
+          <dd class="col-sm-8 text-dark mb-0">{{ profile_user.date_joined|date:"F j, Y, g:i A" }}</dd>
         </dl>
       </div>
     </div>

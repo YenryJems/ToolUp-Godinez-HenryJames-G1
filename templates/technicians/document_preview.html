@@ -1,0 +1,98 @@
+{% extends "dashboard_base.html" %}
+
+{% block title %}{{ doc.document_label }} | Credential Viewer | ToolUp{% endblock %}
+{% block topbar_subtitle %}Restricted Credential Inspection{% endblock %}
+{% block topbar_title %}{{ doc.document_label }}{% endblock %}
+
+{% block dashboard_content %}
+<div class="mb-3 d-flex justify-content-between align-items-center">
+  {% if user.is_admin_role %}
+    <a href="{% url 'admin_verification_queue' %}" class="text-decoration-none small text-muted">
+      <i class="bi bi-arrow-left me-1"></i>Back to Verification Queue
+    </a>
+  {% else %}
+    <a href="{% url 'technician_verification' %}" class="text-decoration-none small text-muted">
+      <i class="bi bi-arrow-left me-1"></i>Back to Verification Documents
+    </a>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="tu-card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+        <div>
+          <div class="small text-muted">Credential File</div>
+          <h2 class="h6 fw-bold mb-0">{{ doc.file_name }}</h2>
+        </div>
+        <span class="tu-status tu-status-{{ doc.status|lower }}">{{ doc.status }}</span>
+      </div>
+
+      {% if file_exists and is_image %}
+        <div class="p-3 rounded-3 border text-center" style="background: var(--tu-canvas);">
+          <img
+            src="{% url 'document_preview' doc.id %}?raw=1"
+            alt="{{ doc.document_label }}"
+            class="img-fluid rounded-2"
+            style="max-height: 560px;"
+          >
+        </div>
+      {% elif file_exists and is_pdf %}
+        <div class="ratio ratio-4x3 rounded-3 overflow-hidden border">
+          <iframe src="{% url 'document_preview' doc.id %}?raw=1" title="{{ doc.document_label }}"></iframe>
+        </div>
+      {% else %}
+        <div class="p-5 rounded-3 border text-center" style="background: var(--tu-canvas);">
+          <div class="tu-icon-box tu-icon-red mx-auto mb-3" style="width: 48px; height: 48px; font-size: 1.25rem;">
+            <i class="bi bi-file-earmark-lock2"></i>
+          </div>
+          <h3 class="h6 fw-bold mb-1">{{ doc.document_label }} Record</h3>
+          <p class="small text-muted mb-0 mx-auto" style="max-width: 420px;">
+            Recorded file reference <code>{{ doc.file_name }}</code> submitted on {{ doc.submitted_at }}
+            for {{ doc.technician_name }}.
+          </p>
+        </div>
+      {% endif %}
+
+      {% if file_exists %}
+        <div class="mt-3 text-end">
+          <a href="{% url 'document_preview' doc.id %}?raw=1" target="_blank" rel="noopener" class="btn tu-btn-ghost btn-sm">
+            <i class="bi bi-box-arrow-up-right me-1"></i>Open Raw File
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="tu-card p-4">
+      <h3 class="h6 fw-bold mb-3">Submission Metadata</h3>
+      <dl class="row gy-2 small mb-0">
+        <dt class="col-5 text-muted fw-medium">Account Holder</dt>
+        <dd class="col-7 fw-semibold text-end mb-0">
+          {% if doc.technician_id %}
+            <a href="{% url 'technician_detail' doc.technician_id %}" class="text-decoration-none">{{ doc.technician_name }}</a>
+          {% else %}
+            {{ doc.technician_name }}
+          {% endif %}
+        </dd>
+
+        <dt class="col-5 text-muted fw-medium">Category / Role</dt>
+        <dd class="col-7 text-end mb-0">{{ doc.category_name }}</dd>
+
+        <dt class="col-5 text-muted fw-medium">Barangay</dt>
+        <dd class="col-7 text-end mb-0">Brgy. {{ doc.barangay }}</dd>
+
+        <dt class="col-5 text-muted fw-medium">Submitted</dt>
+        <dd class="col-7 text-end mb-0">{{ doc.submitted_at }}</dd>
+      </dl>
+
+      {% if doc.rejection_reason %}
+        <div class="p-3 rounded-3 mt-3 small" style="background: var(--tu-red-soft); border: 1px solid var(--tu-red-border); color: var(--tu-red-hover);">
+          <strong>Rejection Reason:</strong> {{ doc.rejection_reason }}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

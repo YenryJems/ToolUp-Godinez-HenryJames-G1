@@ -13,6 +13,7 @@ from technicians.views import (
     TechnicianPublicProfileView,
     TechnicianServiceOptionsView,
     TechnicianVerificationUploadView,
+    VerificationDocumentPreviewView,
 )
 
 urlpatterns = [
@@ -32,6 +33,11 @@ urlpatterns = [
         "technicians/verification/",
         TechnicianVerificationUploadView.as_view(),
         name="technician_verification",
+    ),
+    path(
+        "technicians/documents/<int:pk>/",
+        VerificationDocumentPreviewView.as_view(),
+        name="document_preview",
     ),
     path(
         "dashboard/admin/verifications/",

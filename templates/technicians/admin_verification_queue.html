@@ -7,21 +7,30 @@
 {% block dashboard_content %}
 <div class="row g-3 mb-4">
   <div class="col-md-4">
-    <div class="tu-card p-3">
-      <div class="small text-uppercase text-muted fw-semibold">Pending Review</div>
-      <div class="display-6 fw-bold text-warning">{{ counts.PENDING }}</div>
+    <div class="tu-card p-3 p-md-4">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="small text-muted fw-medium">Pending Review</span>
+        <span class="tu-icon-box tu-icon-yellow"><i class="bi bi-hourglass-split"></i></span>
+      </div>
+      <div class="tu-stat-value">{{ counts.PENDING }}</div>
     </div>
   </div>
   <div class="col-md-4">
-    <div class="tu-card p-3">
-      <div class="small text-uppercase text-muted fw-semibold">Approved Docs</div>
-      <div class="display-6 fw-bold text-success">{{ counts.APPROVED }}</div>
+    <div class="tu-card p-3 p-md-4">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="small text-muted fw-medium">Approved Credentials</span>
+        <span class="tu-icon-box tu-icon-neutral"><i class="bi bi-check2-circle"></i></span>
+      </div>
+      <div class="tu-stat-value">{{ counts.APPROVED }}</div>
     </div>
   </div>
   <div class="col-md-4">
-    <div class="tu-card p-3">
-      <div class="small text-uppercase text-muted fw-semibold">Rejected Docs</div>
-      <div class="display-6 fw-bold text-danger">{{ counts.REJECTED }}</div>
+    <div class="tu-card p-3 p-md-4">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="small text-muted fw-medium">Rejected Credentials</span>
+        <span class="tu-icon-box tu-icon-red"><i class="bi bi-x-circle"></i></span>
+      </div>
+      <div class="tu-stat-value">{{ counts.REJECTED }}</div>
     </div>
   </div>
 </div>
@@ -29,8 +38,8 @@
 <div class="tu-card overflow-hidden mb-4">
   <div class="p-3 p-md-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
     <div>
-      <h2 class="h5 fw-bold mb-0">Submitted Credentials</h2>
-      <div class="small text-muted">Inspect each document and approve or reject with a mandatory reason.</div>
+      <h2 class="h6 fw-bold mb-0">Submitted Credentials</h2>
+      <div class="small text-muted">Inspect each credential file and approve or reject with a required reason.</div>
     </div>
     <div class="d-flex flex-wrap gap-1">
       <a href="?status=PENDING" class="tu-pill-btn {% if selected_status == 'PENDING' %}active{% endif %}">Pending ({{ counts.PENDING }})</a>
@@ -43,10 +52,10 @@
   {% if documents %}
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
-        <thead class="table-light small text-uppercase text-muted">
+        <thead>
           <tr>
-            <th>Technician</th>
-            <th>Document</th>
+            <th>Account Holder</th>
+            <th>Credential</th>
             <th>Status</th>
             <th class="text-end">Admin Action</th>
           </tr>
@@ -55,12 +64,23 @@
           {% for doc in documents %}
             <tr>
               <td>
-                <div class="fw-semibold">{{ doc.technician_name }}</div>
+                {% if doc.technician_id %}
+                  <a href="{% url 'technician_detail' doc.technician_id %}" class="fw-semibold text-dark text-decoration-none">
+                    {{ doc.technician_name }}
+                  </a>
+                {% else %}
+                  <div class="fw-semibold text-dark">{{ doc.technician_name }}</div>
+                {% endif %}
                 <div class="small text-muted">{{ doc.category_name }} &middot; Brgy. {{ doc.barangay }}</div>
               </td>
               <td>
-                <div class="fw-semibold small">{{ doc.document_label }}</div>
-                <div class="small text-muted">{{ doc.file_name }} &middot; {{ doc.submitted_at }}</div>
+                <div class="fw-semibold small text-dark">{{ doc.document_label }}</div>
+                <div class="small text-muted">
+                  <a href="{% url 'document_preview' doc.id %}" class="text-decoration-none">
+                    <i class="bi bi-file-earmark-text me-1"></i>{{ doc.file_name }}
+                  </a>
+                  &middot; {{ doc.submitted_at }}
+                </div>
                 {% if doc.rejection_reason %}
                   <div class="small text-danger mt-1">Reason: {{ doc.rejection_reason }}</div>
                 {% endif %}
@@ -68,16 +88,21 @@
               <td>
                 <span class="tu-status tu-status-{{ doc.status|lower }}">{{ doc.status }}</span>
               </td>
-              <td class="text-end" style="min-width: 280px;">
+              <td class="text-end" style="min-width: 290px;">
                 <div class="d-flex flex-column gap-2 align-items-end">
-                  <form method="post" class="d-inline">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="approve_doc">
-                    <input type="hidden" name="doc_id" value="{{ doc.id }}">
-                    <button type="submit" class="btn btn-success btn-sm">
-                      <i class="bi bi-check-lg me-1"></i>Approve
-                    </button>
-                  </form>
+                  <div class="d-flex gap-1">
+                    <a href="{% url 'document_preview' doc.id %}" class="btn tu-btn-ghost btn-sm">
+                      <i class="bi bi-eye me-1"></i>Inspect
+                    </a>
+                    <form method="post" class="d-inline">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="approve_doc">
+                      <input type="hidden" name="doc_id" value="{{ doc.id }}">
+                      <button type="submit" class="btn btn-dark btn-sm">
+                        <i class="bi bi-check-lg me-1"></i>Approve
+                      </button>
+                    </form>
+                  </div>
                   <form method="post" class="d-flex gap-1 w-100 justify-content-end">
                     {% csrf_token %}
                     <input type="hidden" name="action" value="reject_doc">
@@ -87,9 +112,9 @@
                       name="rejection_reason"
                       class="form-control form-control-sm"
                       placeholder="Rejection reason..."
-                      style="max-width: 190px;"
+                      style="max-width: 185px;"
                     >
-                    <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+                    <button type="submit" class="btn tu-btn-ghost btn-sm text-danger">Reject</button>
                   </form>
                 </div>
               </td>
@@ -107,14 +132,14 @@
 
 <div class="tu-card overflow-hidden">
   <div class="p-3 p-md-4 border-bottom">
-    <h2 class="h5 fw-bold mb-0">Technician Verification Readiness</h2>
-    <div class="small text-muted">Verify a technician once all required documents are approved.</div>
+    <h2 class="h6 fw-bold mb-0">Service Provider Verification Readiness</h2>
+    <div class="small text-muted">Grant the verified badge once all 3 required documents are approved.</div>
   </div>
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
-      <thead class="table-light small text-uppercase text-muted">
+      <thead>
         <tr>
-          <th>Technician</th>
+          <th>Service Provider</th>
           <th>Trade License</th>
           <th>Barangay Clearance</th>
           <th>Government ID</th>
@@ -126,7 +151,9 @@
         {% for row in readiness_list %}
           <tr>
             <td>
-              <div class="fw-semibold">{{ row.technician_name }}</div>
+              <a href="{% url 'technician_detail' row.id %}" class="fw-semibold text-dark text-decoration-none">
+                {{ row.technician_name }}
+              </a>
               <div class="small text-muted">{{ row.category_name }} &middot; Brgy. {{ row.barangay }}</div>
             </td>
             <td><span class="tu-status tu-status-{{ row.trade_license|lower }}">{{ row.trade_license }}</span></td>
@@ -147,10 +174,10 @@
                   <input type="hidden" name="tech_id" value="{{ row.id }}">
                   <button
                     type="submit"
-                    class="btn btn-dark btn-sm"
+                    class="btn btn-warning btn-sm"
                     {% if not row.ready_to_verify %}disabled{% endif %}
                   >
-                    Verify Technician
+                    Verify Provider
                   </button>
                 </form>
               {% else %}
