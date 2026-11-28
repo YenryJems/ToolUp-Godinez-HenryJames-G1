@@ -18,10 +18,13 @@
         Transparent hourly rates, protected 2-hour booking slots, and verified reviews.
       </p>
       <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
-        <a href="{% url 'directory' %}" class="btn btn-dark btn-lg px-4">
+        <a href="{% url 'cebu_map' %}" class="btn btn-dark btn-lg px-4">
+          <i class="bi bi-geo-alt-fill me-1"></i>Open Cebu Job Map
+        </a>
+        <a href="{% url 'directory' %}" class="btn btn-warning btn-lg px-4">
           <i class="bi bi-search me-1"></i>Browse Service Providers
         </a>
-        <a href="{% url 'accounts:register' %}" class="btn btn-warning btn-lg px-4">
+        <a href="{% url 'accounts:register' %}" class="btn tu-btn-ghost btn-lg px-4">
           Create Free Account
         </a>
       </div>

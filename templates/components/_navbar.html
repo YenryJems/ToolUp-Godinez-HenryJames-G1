@@ -28,6 +28,11 @@
           </li>
         {% endif %}
         <li class="nav-item">
+          <a class="nav-link {% if request.resolver_match.url_name == 'cebu_map' %}active{% endif %}" href="{% url 'cebu_map' %}">
+            <i class="bi bi-map me-1" aria-hidden="true"></i>Job Map
+          </a>
+        </li>
+        <li class="nav-item">
           <a class="nav-link {% if request.resolver_match.url_name == 'directory' %}active{% endif %}" href="{% url 'directory' %}">
             Service Providers
           </a>
