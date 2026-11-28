@@ -1,0 +1,22 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="small text-muted">
+    Showing <strong class="text-dark">{{ technicians|length }}</strong> verified technician{{ technicians|length|pluralize }}
+    {% if selected_barangay %} in <strong>Brgy. {{ selected_barangay }}</strong>{% endif %}
+    {% if query %} matching "<strong>{{ query }}</strong>"{% endif %}
+  </div>
+  {% if query or selected_category or selected_barangay %}
+    <a href="{% url 'directory' %}" class="small text-decoration-none">Clear all filters</a>
+  {% endif %}
+</div>
+
+{% if technicians %}
+  <div class="row g-3">
+    {% for tech in technicians %}
+      <div class="col-md-6 col-xl-4">
+        {% include "components/_technician_card.html" with tech=tech %}
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  {% include "components/_empty_state.html" with icon="bi-search" title="No Verified Technicians Match Your Filters" message="Try clearing your keyword, picking another Cebu City barangay, or switching trade categories." cta_url="directory" cta_label="Reset Filters" %}
+{% endif %}

@@ -1,0 +1,71 @@
+<nav class="navbar navbar-expand-lg navbar-dark tu-navbar sticky-top">
+  <div class="container py-1">
+    <a class="navbar-brand fw-bold tu-brand" href="{% url 'home' %}">
+      <span class="tu-brand-mark"><i class="bi bi-tools" aria-hidden="true"></i></span>
+      <span>ToolUp</span>
+      <span class="badge bg-warning text-dark fw-semibold">Cebu City</span>
+    </a>
+
+    <button
+      class="navbar-toggler border-0"
+      type="button"
+      data-bs-toggle="collapse"
+      data-bs-target="#toolupNavbar"
+      aria-controls="toolupNavbar"
+      aria-expanded="false"
+      aria-label="Toggle navigation"
+    >
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="toolupNavbar">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-lg-1">
+        <li class="nav-item">
+          <a class="nav-link {% if request.resolver_match.url_name == 'directory' %}active fw-semibold{% endif %}" href="{% url 'directory' %}">
+            <i class="bi bi-search me-1" aria-hidden="true"></i>Find Handymen
+          </a>
+        </li>
+        {% if user.is_authenticated %}
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'accounts:dashboard' %}">
+              <i class="bi bi-grid-1x2 me-1" aria-hidden="true"></i>My Dashboard
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'accounts:profile' %}">
+              <i class="bi bi-person-circle me-1" aria-hidden="true"></i>Profile
+            </a>
+          </li>
+        {% else %}
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active fw-semibold{% endif %}" href="{% url 'home' %}">Home</a>
+          </li>
+        {% endif %}
+      </ul>
+
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
+        {% if user.is_authenticated %}
+          <li class="nav-item">
+            <span class="navbar-text text-light small me-1">
+              <strong>{{ user.username }}</strong>
+              <span class="badge bg-secondary ms-1">{{ user.get_role_display }}</span>
+            </span>
+          </li>
+          <li class="nav-item">
+            <form method="post" action="{% url 'accounts:logout' %}" class="d-inline">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+            </form>
+          </li>
+        {% else %}
+          <li class="nav-item">
+            <a class="btn btn-outline-light btn-sm px-3" href="{% url 'accounts:login' %}">Login</a>
+          </li>
+          <li class="nav-item">
+            <a class="btn btn-warning btn-sm fw-semibold px-3" href="{% url 'accounts:register' %}">Get Started</a>
+          </li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>

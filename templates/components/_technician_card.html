@@ -1,0 +1,37 @@
+<div class="tu-card tu-card-hover p-4 h-100 d-flex flex-column">
+  <div class="d-flex align-items-start gap-3 mb-3">
+    <div class="tu-avatar">{{ tech.initials }}</div>
+    <div class="flex-grow-1 min-w-0">
+      <div class="d-flex align-items-center justify-content-between gap-2">
+        <h3 class="h6 fw-bold mb-0 text-truncate">{{ tech.full_name }}</h3>
+        {% if tech.is_verified %}
+          <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">
+            <i class="bi bi-patch-check-fill me-1"></i>Verified
+          </span>
+        {% endif %}
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-1 small text-muted">
+        <span class="badge bg-light text-dark border">{{ tech.category_name }}</span>
+        <span><i class="bi bi-geo-alt-fill text-danger me-1"></i>Brgy. {{ tech.barangay }}</span>
+      </div>
+    </div>
+  </div>
+
+  <p class="small text-muted mb-3 flex-grow-1">{{ tech.bio|truncatechars:125 }}</p>
+
+  <div class="d-flex align-items-center justify-content-between pt-3 border-top">
+    <div>
+      <div class="fw-bold text-dark">PHP {{ tech.hourly_rate }}<span class="text-muted fw-normal small">/hr</span></div>
+      <div class="small text-muted">
+        <i class="bi bi-star-fill text-warning me-1"></i>
+        <strong class="text-dark">{{ tech.avg_rating }}</strong> ({{ tech.review_count }} review{{ tech.review_count|pluralize }})
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'technician_detail' tech.id %}" class="btn btn-outline-dark btn-sm">Profile</a>
+      {% if user.is_authenticated and user.is_client %}
+        <a href="{% url 'booking_create' tech.id %}" class="btn btn-warning btn-sm fw-semibold">Book</a>
+      {% endif %}
+    </div>
+  </div>
+</div>

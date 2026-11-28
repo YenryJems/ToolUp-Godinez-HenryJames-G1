@@ -14,6 +14,15 @@ class ServiceDirectoryView(TemplateView):
     """Searchable and filterable Cebu City verified technician directory."""
 
     template_name = "services/directory.html"
+    partial_template_name = "components/_directory_results.html"
+
+    def get_template_names(self) -> list[str]:
+        if (
+            self.request.headers.get("X-Requested-With") == "XMLHttpRequest"
+            or self.request.GET.get("partial") == "1"
+        ):
+            return [self.partial_template_name]
+        return [self.template_name]
 
     def get_context_data(self, **kwargs) -> dict:
         context = super().get_context_data(**kwargs)

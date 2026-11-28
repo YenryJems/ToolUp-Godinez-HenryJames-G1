@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block app_shell %}
+<div class="tu-shell">
+  <!-- Desktop Sidebar -->
+  <aside class="tu-sidebar d-none d-lg-flex p-3">
+    {% include "components/_sidebar.html" %}
+  </aside>
+
+  <!-- Mobile Offcanvas Sidebar -->
+  <div
+    class="offcanvas offcanvas-start bg-dark text-light d-lg-none"
+    tabindex="-1"
+    id="toolupMobileSidebar"
+    aria-labelledby="toolupMobileSidebarLabel"
+    style="width: 270px;"
+  >
+    <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
+      <h5 class="offcanvas-title fw-bold" id="toolupMobileSidebarLabel">ToolUp Menu</h5>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column p-3">
+      {% include "components/_sidebar.html" %}
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="tu-shell-main">
+    <header class="tu-shell-topbar px-3 px-lg-4 py-3 d-flex align-items-center justify-content-between gap-3">
+      <div class="d-flex align-items-center gap-2">
+        <button
+          class="btn btn-outline-secondary btn-sm d-lg-none"
+          type="button"
+          data-bs-toggle="offcanvas"
+          data-bs-target="#toolupMobileSidebar"
+          aria-controls="toolupMobileSidebar"
+          aria-label="Open menu"
+        >
+          <i class="bi bi-list fs-5"></i>
+        </button>
+        <div>
+          <div class="small text-muted">{% block topbar_subtitle %}ToolUp Cebu City Workspace{% endblock %}</div>
+          <h1 class="h5 fw-bold mb-0">{% block topbar_title %}Dashboard{% endblock %}</h1>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <a href="{% url 'directory' %}" class="btn btn-outline-dark btn-sm d-none d-sm-inline-flex align-items-center gap-1">
+          <i class="bi bi-search"></i> Directory
+        </a>
+        <a href="{% url 'accounts:profile' %}" class="btn btn-light border btn-sm d-inline-flex align-items-center gap-2">
+          <span class="badge bg-dark">{{ user.get_role_display }}</span>
+          <span class="fw-semibold d-none d-md-inline">{{ user.username }}</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="p-3 p-lg-4 flex-grow-1">
+      <div class="container-fluid px-0" style="max-width: 1200px;">
+        {% include "components/_alerts.html" %}
+        {% block dashboard_content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}

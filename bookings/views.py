@@ -27,6 +27,18 @@ class BookingCreateView(ClientRequiredMixin, TemplateView):
     """Client form to schedule an available date and fixed time slot with a verified technician."""
 
     template_name = "bookings/booking_form.html"
+    slot_partial_template_name = "components/_slot_picker.html"
+
+    def get_template_names(self) -> list[str]:
+        if (
+            self.request.method == "GET"
+            and (
+                self.request.headers.get("X-Requested-With") == "XMLHttpRequest"
+                or self.request.GET.get("partial") == "slots"
+            )
+        ):
+            return [self.slot_partial_template_name]
+        return [self.template_name]
 
     def _get_technician_or_404(self) -> TechnicianProfile:
         profile = (

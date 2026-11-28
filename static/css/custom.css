@@ -1,223 +1,292 @@
-/* ToolUp custom stylesheet complementing Bootstrap 5.3.3 */
-
+/* ToolUp Modern Design System — Built on Bootstrap 5 */
 :root {
-  --toolup-navy: #0f2942;
-  --toolup-navy-soft: #1a3d5c;
-  --toolup-amber: #ffc107;
-  --toolup-bg: #f4f6f9;
+  --tu-navy: #0f172a;
+  --tu-navy-light: #1e293b;
+  --tu-amber: #f59e0b;
+  --tu-amber-dark: #d97706;
+  --tu-surface: #f8fafc;
+  --tu-card: #ffffff;
+  --tu-border: #e2e8f0;
+  --tu-muted: #64748b;
+  --tu-radius: 0.9rem;
+  --tu-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --tu-shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -4px rgba(15, 23, 42, 0.05);
+  --tu-sidebar-width: 264px;
 }
 
 body {
-  background-color: var(--toolup-bg);
-  color: #1e293b;
+  background-color: var(--tu-surface);
+  color: var(--tu-navy);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-.toolup-brand {
-  letter-spacing: 0.02em;
+/* Top Navbar */
+.tu-navbar {
+  background: rgba(15, 23, 42, 0.96);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-/* Hero Banner */
-.toolup-hero {
-  background: linear-gradient(135deg, #0f2942 0%, #1b4965 100%);
-  color: #ffffff;
-  border-radius: 1rem;
+.tu-brand {
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
 }
 
-.toolup-hero .text-muted-light {
-  color: rgba(255, 255, 255, 0.82);
-}
-
-/* Interactive Card Elevation */
-.card-hover {
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
-}
-
-.card-hover:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 0.75rem 1.5rem rgba(15, 41, 66, 0.1) !important;
-}
-
-/* Avatar Monogram Circle */
-.avatar-circle {
-  width: 3rem;
-  height: 3rem;
-  border-radius: 50%;
+.tu-brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 0.55rem;
+  background: linear-gradient(135deg, var(--tu-amber), var(--tu-amber-dark));
+  color: var(--tu-navy);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  font-size: 1rem;
+}
+
+/* Hero Banner */
+.tu-hero {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #1e3a5f 100%);
+  color: #ffffff;
+  border-radius: 1.25rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.tu-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 88% 18%, rgba(245, 158, 11, 0.18), transparent 45%);
+  pointer-events: none;
+}
+
+/* Dashboard App Shell */
+.tu-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.tu-sidebar {
+  width: var(--tu-sidebar-width);
+  background: var(--tu-navy);
+  color: #e2e8f0;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tu-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.65rem 0.95rem;
+  border-radius: 0.65rem;
+  color: #cbd5e1;
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.94rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tu-sidebar-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.tu-sidebar-link.active {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+  font-weight: 600;
+}
+
+.tu-shell-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tu-shell-topbar {
+  background: #ffffff;
+  border-bottom: 1px solid var(--tu-border);
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+/* Cards & Surfaces */
+.tu-card {
+  background: var(--tu-card);
+  border: 1px solid var(--tu-border);
+  border-radius: var(--tu-radius);
+  box-shadow: var(--tu-shadow-sm);
+}
+
+.tu-card-hover {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.tu-card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--tu-shadow-md);
+  border-color: #cbd5e1;
+}
+
+/* Avatar Initials */
+.tu-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 0.85rem;
+  background: linear-gradient(135deg, #0f172a, #334155);
+  color: #fde68a;
   font-weight: 700;
   font-size: 1.05rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 
-.avatar-circle-lg {
-  width: 4.25rem;
-  height: 4.25rem;
+.tu-avatar-lg {
+  width: 68px;
+  height: 68px;
   font-size: 1.45rem;
+  border-radius: 1rem;
 }
 
-/* Booking & Verification Status Badges */
-.badge-status-pending {
-  background-color: #fff3cd;
-  color: #664d03;
-  border: 1px solid #ffe69c;
-}
-
-.badge-status-accepted {
-  background-color: #cfe2ff;
-  color: #084298;
-  border: 1px solid #9ec5fe;
-}
-
-.badge-status-completed,
-.badge-status-approved,
-.badge-status-verified {
-  background-color: #d1e7dd;
-  color: #0f5132;
-  border: 1px solid #a3cfbb;
-}
-
-.badge-status-cancelled,
-.badge-status-rejected {
-  background-color: #f8d7da;
-  color: #842029;
-  border: 1px solid #f1aeb5;
-}
-
-.badge-status-missing {
-  background-color: #e2e8f0;
-  color: #475569;
-  border: 1px solid #cbd5e1;
-}
-
-/* Star Rating Display & Interactive 1-5 Selector */
-.star-rating {
-  color: #f59e0b;
-  letter-spacing: 0.05em;
-}
-
-.star-rating-input {
+/* Category Filter Pills */
+.tu-pill-btn {
+  border-radius: 999px;
+  border: 1px solid var(--tu-border);
+  background: #ffffff;
+  color: var(--tu-navy);
+  padding: 0.4rem 0.95rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: all 0.15s ease;
+  text-decoration: none;
   display: inline-flex;
-  flex-direction: row-reverse;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tu-pill-btn:hover {
+  border-color: var(--tu-navy);
+  color: var(--tu-navy);
+}
+
+.tu-pill-btn.active {
+  background: var(--tu-navy);
+  border-color: var(--tu-navy);
+  color: #ffffff;
+}
+
+/* Status Badges */
+.tu-status {
+  display: inline-flex;
+  align-items: center;
   gap: 0.35rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
-.star-rating-input input[type="radio"] {
+.tu-status-pending { background: #fef3c7; color: #92400e; }
+.tu-status-accepted { background: #dbeafe; color: #1e40af; }
+.tu-status-completed, .tu-status-approved { background: #dcfce7; color: #166534; }
+.tu-status-cancelled, .tu-status-rejected { background: #fee2e2; color: #991b1b; }
+.tu-status-missing { background: #f1f5f9; color: #475569; }
+
+/* Interactive Time Slot Cards */
+.tu-slot-input {
   position: absolute;
   opacity: 0;
-  width: 1px;
-  height: 1px;
+  pointer-events: none;
 }
 
-.star-rating-input label {
+.tu-slot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.85rem 1rem;
+  border: 2px solid var(--tu-border);
+  border-radius: 0.75rem;
+  background: #ffffff;
   cursor: pointer;
-  font-size: 1.9rem;
-  color: #cbd5e1;
-  transition: color 0.15s ease, transform 0.12s ease;
-  line-height: 1;
+  transition: all 0.15s ease;
 }
 
-.star-rating-input label:hover,
-.star-rating-input label:hover ~ label,
-.star-rating-input input[type="radio"]:checked ~ label {
-  color: #f59e0b;
+.tu-slot-card:hover:not(.is-taken) {
+  border-color: #94a3b8;
+  background: #f8fafc;
 }
 
-.star-rating-input input[type="radio"]:focus-visible + label {
-  outline: 2px solid #0d6efd;
-  outline-offset: 2px;
-  border-radius: 0.25rem;
+.tu-slot-input:checked + .tu-slot-card {
+  border-color: var(--tu-navy);
+  background: #f1f5f9;
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
 }
 
-/* Time Slot Selector Pills/Cards */
-.slot-option-input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-}
-
-.slot-option-label {
-  display: block;
-  border: 1.5px solid #cbd5e1;
-  border-radius: 0.5rem;
-  padding: 0.75rem 1rem;
-  background-color: #ffffff;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.slot-option-label:hover {
-  border-color: #0d6efd;
-  background-color: #f8fbff;
-}
-
-.slot-option-input:checked + .slot-option-label {
-  border-color: #0d6efd;
-  background-color: #e7f1ff;
-  box-shadow: 0 0 0 0.15rem rgba(13, 110, 253, 0.2);
-}
-
-.slot-option-input:focus-visible + .slot-option-label {
-  outline: 2px solid #0d6efd;
-  outline-offset: 2px;
-}
-
-.slot-option-input:disabled + .slot-option-label {
-  background-color: #f1f5f9;
-  border-color: #e2e8f0;
+.tu-slot-card.is-taken {
+  background: #f8fafc;
+  border-style: dashed;
   color: #94a3b8;
   cursor: not-allowed;
-  text-decoration: line-through;
+  opacity: 0.75;
 }
 
-/* Booking 4-Step Status Stepper */
-.status-stepper {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  list-style: none;
-  padding: 0;
-  margin: 0;
+/* Interactive Star Picker */
+.tu-star-btn {
+  background: none;
+  border: none;
+  padding: 0.15rem 0.25rem;
+  font-size: 2rem;
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: transform 0.12s ease, color 0.12s ease;
 }
 
-.status-stepper-item {
-  flex: 1 1 140px;
-  padding: 0.75rem 1rem;
-  border-radius: 0.5rem;
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
+.tu-star-btn:hover {
+  transform: scale(1.12);
 }
 
-.status-stepper-item.is-active {
-  background-color: #e7f1ff;
-  border-color: #0d6efd;
+.tu-star-btn.is-active {
+  color: var(--tu-amber);
 }
 
-.status-stepper-item.is-done {
-  background-color: #d1e7dd;
-  border-color: #a3cfbb;
+/* File Dropzone */
+.tu-dropzone {
+  border: 2px dashed #cbd5e1;
+  border-radius: var(--tu-radius);
+  background: #f8fafc;
+  padding: 1.5rem;
+  text-align: center;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  cursor: pointer;
 }
 
-.status-stepper-item.is-cancelled {
-  background-color: #f8d7da;
-  border-color: #f1aeb5;
+.tu-dropzone:hover,
+.tu-dropzone.is-dragover {
+  border-color: var(--tu-navy);
+  background: #f1f5f9;
 }
 
-/* Sticky Sidebar Helper */
-@media (min-width: 992px) {
-  .sticky-sidebar {
-    position: sticky;
-    top: 1.25rem;
-  }
+/* Loading State for Live Containers */
+.tu-loading {
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
 }
 
-/* Accessible Focus Ring */
-a:focus-visible,
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid #0d6efd;
-  outline-offset: 2px;
+/* Auth Split Wrapper */
+.tu-auth-card {
+  max-width: 520px;
+  margin: 0 auto;
 }

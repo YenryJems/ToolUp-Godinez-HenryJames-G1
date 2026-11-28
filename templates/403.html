@@ -4,19 +4,21 @@
 
 {% block content %}
 <div class="row justify-content-center py-5">
-  <div class="col-md-7 col-lg-6">
-    <div class="card border-danger shadow-sm">
-      <div class="card-body text-center p-4">
-        <span class="badge bg-danger mb-2">403 Forbidden</span>
-        <h1 class="h3 fw-bold">Access Restricted</h1>
-        <p class="text-muted mb-4">
-          You do not have permission to view or modify this page. Role-based and ownership
-          protections restrict access to authorized users only.
-        </p>
-        <a href="{% url 'accounts:dashboard' %}" class="btn btn-primary">
-          Return to My Dashboard
-        </a>
+  <div class="col-md-7 col-lg-5">
+    <div class="tu-card p-5 text-center border-danger border-opacity-25">
+      <div class="mb-3">
+        <span class="tu-status tu-status-rejected">
+          <i class="bi bi-shield-lock-fill"></i> 403 Forbidden
+        </span>
       </div>
+      <h1 class="h3 fw-bold mb-2">Access Restricted</h1>
+      <p class="text-muted mb-4">
+        You do not have permission to view or modify this page. Role-based and ownership
+        protections restrict access to authorized accounts only.
+      </p>
+      <a href="{% url 'accounts:dashboard' %}" class="btn btn-dark px-4">
+        <i class="bi bi-arrow-left me-1"></i> Return to My Dashboard
+      </a>
     </div>
   </div>
 </div>
