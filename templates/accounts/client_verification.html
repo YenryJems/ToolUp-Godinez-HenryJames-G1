@@ -1,0 +1,117 @@
+{% extends "dashboard_base.html" %}
+
+{% block title %}Client Verification Documents | ToolUp{% endblock %}
+{% block topbar_subtitle %}Identity Verification{% endblock %}
+{% block topbar_title %}Client Verification Documents{% endblock %}
+
+{% block dashboard_content %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="tu-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 fw-bold mb-0">Earn Your Verification Badge</h2>
+        {% if user.is_verified %}
+          <span class="tu-status tu-status-approved"><i class="bi bi-patch-check-fill"></i>Verified</span>
+        {% else %}
+          <span class="tu-status tu-status-pending">Pending</span>
+        {% endif %}
+      </div>
+      <p class="small text-muted mb-3">
+        Submit your Government ID and Cebu City Barangay Clearance so Service Providers know your account is real and Admin-verified.
+      </p>
+
+      <div class="mb-4">
+        <div class="d-flex justify-content-between small fw-medium mb-1">
+          <span class="text-muted">Approval Progress</span>
+          <span class="fw-semibold text-dark">{{ approved_count }} / 2 Approved</span>
+        </div>
+        <div class="progress rounded-pill" style="height: 6px; background: var(--tu-subtle);">
+          <div
+            class="progress-bar"
+            role="progressbar"
+            style="width: {{ progress_percent }}%; background-color: var(--tu-red);"
+            aria-valuenow="{{ progress_percent }}"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          ></div>
+        </div>
+      </div>
+
+      <form method="post" enctype="multipart/form-data" data-submit-guard>
+        {% csrf_token %}
+
+        <div class="mb-3">
+          <label for="id_document_type" class="form-label small fw-medium mb-1">Document Type <span class="text-danger">*</span></label>
+          <select id="id_document_type" name="document_type" class="form-select" required>
+            <option value="GOVERNMENT_ID">Government / Valid ID</option>
+            <option value="BARANGAY_CLEARANCE">Barangay Clearance</option>
+          </select>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label small fw-medium mb-1">Document File <span class="text-danger">*</span></label>
+          <div class="tu-dropzone" data-upload-dropzone>
+            <div class="tu-icon-box tu-icon-red mx-auto mb-2">
+              <i class="bi bi-cloud-arrow-up"></i>
+            </div>
+            <div class="fw-semibold small text-dark">Click or drag credential file here</div>
+            <div class="small text-muted mt-1" data-file-preview>PDF, JPG, or PNG up to 5 MB</div>
+            <input
+              type="file"
+              name="file_path"
+              id="id_file_path"
+              accept=".pdf,.jpg,.jpeg,.png"
+              class="d-none"
+              required
+            >
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-dark w-100" data-loading-text="Uploading...">
+          <i class="bi bi-upload me-1"></i>Submit for Admin Review
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="tu-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Your Submitted Documents</h2>
+        <a href="{% url 'client_detail' user.pk %}" class="small fw-medium text-decoration-none">
+          View my public profile &rarr;
+        </a>
+      </div>
+      {% if documents %}
+        <div class="d-flex flex-column gap-3">
+          {% for doc in documents %}
+            <div class="p-3 rounded-3 border" style="background: var(--tu-canvas);">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                  <div class="fw-semibold small text-dark">{{ doc.document_label }}</div>
+                  <div class="small text-muted">
+                    <i class="bi bi-file-earmark me-1"></i>{{ doc.file_name }} &middot; Submitted {{ doc.submitted_at }}
+                  </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="tu-status tu-status-{{ doc.status|lower }}">{{ doc.status }}</span>
+                  <a href="{% url 'document_preview' doc.id %}" class="btn tu-btn-ghost btn-sm">
+                    <i class="bi bi-eye me-1"></i>View
+                  </a>
+                </div>
+              </div>
+              {% if doc.rejection_reason %}
+                <div class="p-2 px-3 rounded-2 small mt-2" style="background: var(--tu-red-soft); border: 1px solid var(--tu-red-border); color: var(--tu-red-hover);">
+                  <strong>Admin Feedback:</strong> {{ doc.rejection_reason }}
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        {% include "components/_empty_state.html" with icon="bi-file-earmark-arrow-up" title="No Credentials Uploaded Yet" message="Upload your Government ID and Barangay Clearance so an Admin can verify your client account." %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

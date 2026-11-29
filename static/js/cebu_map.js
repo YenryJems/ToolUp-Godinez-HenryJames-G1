@@ -811,19 +811,35 @@
                     .map((d) => `<span class="badge bg-white text-dark border fw-normal">${escapeHtml(d)}</span>`)
                     .join(" ")
                 : `<span class="small text-muted">Pending credential docs</span>`;
-              const actionButtons =
-                req.status === "PENDING"
-                  ? `
-                    <div class="d-flex gap-1 mt-2">
-                      <button type="button" class="btn btn-warning btn-sm" data-decision-url="${escapeHtml(req.decision_url)}" data-decision="approve">
-                        <i class="bi bi-check-lg me-1"></i>Approve
-                      </button>
-                      <button type="button" class="btn tu-btn-ghost btn-sm text-danger" data-decision-url="${escapeHtml(req.decision_url)}" data-decision="disapprove">
-                        Disapprove
-                      </button>
-                    </div>
-                  `
-                  : "";
+              let actionButtons = "";
+              if (req.status === "PENDING") {
+                actionButtons = `
+                  <div class="d-flex gap-1 mt-2">
+                    <button type="button" class="btn btn-warning btn-sm" data-decision-url="${escapeHtml(req.decision_url)}" data-decision="approve">
+                      <i class="bi bi-check-lg me-1"></i>Approve
+                    </button>
+                    <button type="button" class="btn tu-btn-ghost btn-sm text-danger" data-decision-url="${escapeHtml(req.decision_url)}" data-decision="disapprove">
+                      Disapprove
+                    </button>
+                  </div>
+                `;
+              } else if (req.status === "APPROVED") {
+                actionButtons = `
+                  <div class="d-flex gap-1 mt-2">
+                    <button type="button" class="btn btn-dark btn-sm" data-complete-url="${escapeHtml(req.complete_url)}">
+                      <i class="bi bi-check2-circle me-1"></i>Mark Completed
+                    </button>
+                  </div>
+                `;
+              } else if (req.status === "COMPLETED" && !req.has_client_review) {
+                actionButtons = `
+                  <div class="d-flex gap-1 mt-2">
+                    <a href="${escapeHtml(req.review_url)}" class="btn btn-warning btn-sm">
+                      <i class="bi bi-star-fill me-1"></i>Rate Provider (1–5★)
+                    </a>
+                  </div>
+                `;
+              }
               return `
                 <div class="p-2 px-3 rounded-3 border" style="background: var(--tu-canvas);">
                   <div class="d-flex justify-content-between align-items-center gap-2">
@@ -871,11 +887,26 @@
     } else if (ROLE_MODE === "provider") {
       let requestBox = "";
       if (job.my_request) {
+        let followUp = "";
+        if (job.my_request.status === "APPROVED") {
+          followUp = `
+            <button type="button" class="btn btn-dark btn-sm w-100 mt-2" data-complete-url="${escapeHtml(job.my_request.complete_url)}">
+              <i class="bi bi-check2-circle me-1"></i>Mark Job Completed
+            </button>
+          `;
+        } else if (job.my_request.status === "COMPLETED" && !job.my_request.has_provider_review) {
+          followUp = `
+            <a href="${escapeHtml(job.my_request.review_url)}" class="btn btn-warning btn-sm w-100 mt-2">
+              <i class="bi bi-star-fill me-1"></i>Rate Client (1–5★)
+            </a>
+          `;
+        }
         requestBox = `
           <div class="p-2 px-3 rounded-3 border small d-flex justify-content-between align-items-center" style="background: var(--tu-canvas);">
             <span>Your request status:</span>
             <span class="tu-status tu-status-${job.my_request.status.toLowerCase()}">${escapeHtml(job.my_request.status)}</span>
           </div>
+          ${followUp}
         `;
       } else if (job.is_locked) {
         requestBox = `
@@ -902,7 +933,11 @@
       rolePanelHtml = `
         <div class="pt-3 border-top">
           <div class="d-flex justify-content-between align-items-center mb-1">
-            <span class="small fw-semibold text-dark">Posted by ${escapeHtml(job.client.name)}</span>
+            <span class="small fw-semibold text-dark">
+              Posted by
+              <a href="${escapeHtml(job.client.profile_url)}" class="text-decoration-none">${escapeHtml(job.client.name)}</a>
+              <span class="text-muted fw-normal ms-1"><i class="bi bi-star-fill text-warning"></i> ${escapeHtml(job.client.avg_rating)}</span>
+            </span>
             ${clientVerifiedBadge}
           </div>
           <div class="small text-muted mb-2">Client Documentation:</div>
@@ -914,7 +949,9 @@
       rolePanelHtml = `
         <div class="pt-3 border-top">
           <div class="d-flex justify-content-between align-items-center mb-1">
-            <span class="small fw-semibold text-dark">Client: ${escapeHtml(job.client.name)}</span>
+            <span class="small fw-semibold text-dark">
+              Client: <a href="${escapeHtml(job.client.profile_url)}" class="text-decoration-none">${escapeHtml(job.client.name)}</a>
+            </span>
             ${clientVerifiedBadge}
           </div>
           <div class="d-flex flex-wrap gap-1 mb-2">${clientDocsHtml}</div>
@@ -973,6 +1010,13 @@
       btn.addEventListener("click", async () => {
         btn.disabled = true;
         await postMapAction(btn.dataset.decisionUrl, { decision: btn.dataset.decision });
+      });
+    });
+
+    sheet.querySelectorAll("[data-complete-url]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        await postMapAction(btn.dataset.completeUrl, {});
       });
     });
 

@@ -32,6 +32,9 @@
       <a href="{% url 'accounts:client_dashboard' %}" class="tu-sidebar-link {% if current_url == 'client_dashboard' %}active{% endif %}">
         <i class="bi bi-grid-1x2"></i> Client Dashboard
       </a>
+      <a href="{% url 'accounts:client_verification' %}" class="tu-sidebar-link {% if current_url == 'client_verification' or current_url == 'document_preview' %}active{% endif %}">
+        <i class="bi bi-file-earmark-check"></i> Verification Docs
+      </a>
     {% endif %}
 
     <a href="{% url 'cebu_map' %}" class="tu-sidebar-link {% if current_url == 'cebu_map' %}active{% endif %}">

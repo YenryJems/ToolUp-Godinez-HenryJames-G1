@@ -389,3 +389,86 @@ class CebuMapViewsAndWorkflowTests(TestCase):
         self.assertContains(admin_map, "Cebu City Overview")
         self.assertContains(admin_map, "Mateo Reyes")
         self.assertContains(admin_map, "Clara Santos")
+
+        # Unrelated user cannot complete the approved map request (403)
+        complete_url = reverse("map_request_complete", args=[job_request.pk])
+        self.client.force_login(self.other_client)
+        self.assertEqual(self.client.post(complete_url).status_code, 403)
+
+        # Owning client marks the approved map request COMPLETED
+        self.client.force_login(self.client_user)
+        complete_resp = self.client.post(complete_url, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertEqual(complete_resp.status_code, 200)
+        job_request.refresh_from_db()
+        self.assertEqual(job_request.status, JobRequest.Status.COMPLETED)
+
+        # Mutual 1-5 star ratings: Client -> Service Provider and Service Provider -> Client
+        review_url = reverse("job_request_review", args=[job_request.pk])
+        self.client.force_login(self.other_client)
+        self.assertEqual(self.client.get(review_url).status_code, 403)
+
+        self.client.force_login(self.client_user)
+        c2p = self.client.post(
+            review_url,
+            {"rating": "5", "comment": "Super clean pipe repair on Salinas Drive!"},
+            follow=True,
+        )
+        self.assertRedirects(c2p, reverse("technician_detail", args=[self.provider_profile.pk]))
+        self.assertContains(c2p, "Super clean pipe repair on Salinas Drive!")
+
+        self.client.force_login(self.provider_user)
+        p2c = self.client.post(
+            review_url,
+            {"rating": "5", "comment": "Clear instructions and welcoming homeowner."},
+            follow=True,
+        )
+        self.assertRedirects(p2c, reverse("client_detail", args=[self.client_user.pk]))
+        self.assertContains(p2c, "Clear instructions and welcoming homeowner.")
+
+    def test_client_public_profile_hides_admin_and_admin_verifies_client(self) -> None:
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        # Client public profile renders (200); Admin & Service Provider return 404
+        self.assertEqual(
+            self.client.get(reverse("client_detail", args=[self.client_user.pk])).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.get(reverse("client_detail", args=[self.admin_user.pk])).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.get(reverse("client_detail", args=[self.provider_user.pk])).status_code,
+            404,
+        )
+
+        # Client uploads Government ID & Barangay Clearance; Provider gets 403
+        verify_url = reverse("accounts:client_verification")
+        self.client.force_login(self.provider_user)
+        self.assertEqual(self.client.get(verify_url).status_code, 403)
+
+        self.client.force_login(self.other_client)
+        self.assertEqual(self.client.get(verify_url).status_code, 200)
+        for doc_type, fname in (
+            ("GOVERNMENT_ID", "nino_id.png"),
+            ("BARANGAY_CLEARANCE", "nino_brgy.jpg"),
+        ):
+            self.client.post(
+                verify_url,
+                {
+                    "document_type": doc_type,
+                    "file_path": SimpleUploadedFile(fname, b"fake-bytes", content_type="image/png"),
+                },
+            )
+
+        # Admin approves both client documents and grants Verified Client badge
+        self.client.force_login(self.admin_user)
+        queue_url = reverse("admin_verification_queue")
+        for doc in VerificationDocument.objects.filter(user=self.other_client):
+            self.client.post(queue_url, {"action": "approve_doc", "doc_id": str(doc.pk)})
+        self.client.post(
+            queue_url,
+            {"action": "verify_client", "client_id": str(self.other_client.pk)},
+        )
+        self.other_client.refresh_from_db()
+        self.assertTrue(self.other_client.is_verified)

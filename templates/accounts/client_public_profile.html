@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}{{ client_profile.full_name }} | Verified Client Profile | ToolUp{% endblock %}
+
+{% block content %}
+<div class="mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <a href="{% url 'cebu_map' %}" class="text-decoration-none small text-muted">
+    <i class="bi bi-arrow-left me-1"></i>Back to Cebu Job Map
+  </a>
+  {% if user.is_authenticated and user.is_admin_role %}
+    <a href="{% url 'admin_verification_queue' %}" class="btn tu-btn-ghost btn-sm">
+      <i class="bi bi-patch-check me-1"></i>Verification Queue
+    </a>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="tu-card p-4 mb-4">
+      <div class="d-flex flex-wrap align-items-start gap-3 mb-3">
+        <div class="tu-avatar tu-avatar-lg">{{ client_profile.initials }}</div>
+        <div class="flex-grow-1">
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <h1 class="h4 fw-bold mb-0">{{ client_profile.full_name }}</h1>
+            {% if client_profile.is_verified %}
+              <span class="tu-status tu-status-approved">
+                <i class="bi bi-patch-check-fill"></i>Admin Verified Client
+              </span>
+            {% else %}
+              <span class="tu-status tu-status-pending">
+                <i class="bi bi-hourglass-split"></i>Unverified Client
+              </span>
+            {% endif %}
+          </div>
+          <div class="d-flex flex-wrap gap-3 small text-muted">
+            <span><i class="bi bi-person-badge me-1 text-dark"></i>Client (@{{ client_profile.username }})</span>
+            <span><i class="bi bi-geo-alt-fill me-1 text-danger"></i>Brgy. {{ client_profile.barangay }}, Cebu City</span>
+            <span>
+              <i class="bi bi-star-fill text-warning me-1"></i>
+              <strong class="text-dark">{{ client_profile.avg_rating }}</strong>
+              <span>({{ client_profile.review_count }} review{{ client_profile.review_count|pluralize }})</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-top">
+        <h2 class="small text-uppercase text-muted fw-semibold mb-2" style="font-size: 0.72rem; letter-spacing: 0.06em;">About</h2>
+        <p class="mb-4 text-dark">{{ client_profile.bio }}</p>
+
+        <h2 class="small text-uppercase text-muted fw-semibold mb-2" style="font-size: 0.72rem; letter-spacing: 0.06em;">Screened Identity Credentials</h2>
+        {% if verified_docs %}
+          <div class="d-flex flex-wrap gap-2">
+            {% for doc_label in verified_docs %}
+              <span class="badge bg-light text-dark border fw-medium px-3 py-2">
+                <i class="bi bi-check-circle-fill text-success me-1"></i>{{ doc_label }}
+              </span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small text-muted mb-0">No Admin-approved credentials on file yet.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="tu-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Service Provider Reviews ({{ reviews|length }})</h2>
+        <span class="small text-muted">From completed Cebu City jobs</span>
+      </div>
+
+      {% if reviews %}
+        <div class="d-flex flex-column gap-3">
+          {% for rev in reviews %}
+            <div class="p-3 rounded-3 border" style="background: var(--tu-canvas);">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <strong class="small text-dark">{{ rev.client_name }}</strong>
+                <span class="small text-muted">{{ rev.created_at }}</span>
+              </div>
+              <div class="mb-2 text-warning small">
+                {% for _ in "12345" %}
+                  {% if forloop.counter <= rev.rating %}
+                    <i class="bi bi-star-fill"></i>
+                  {% else %}
+                    <i class="bi bi-star text-muted"></i>
+                  {% endif %}
+                {% endfor %}
+                <span class="text-dark fw-semibold ms-1">{{ rev.rating }}/5</span>
+              </div>
+              <p class="small mb-0 text-dark">{{ rev.comment }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No service provider reviews published yet for this client.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="tu-card p-4 sticky-top" style="top: 80px;">
+      <h2 class="h6 fw-bold mb-3">Active Cebu Map Jobs</h2>
+      {% if open_jobs %}
+        <div class="d-flex flex-column gap-2 mb-3">
+          {% for job in open_jobs %}
+            <a href="{% url 'cebu_map' %}" class="p-3 rounded-3 border text-decoration-none d-block" style="background: var(--tu-canvas);">
+              <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                <span class="badge bg-white text-dark border fw-medium">{{ job.category.name }}</span>
+                {% if job.is_locked %}
+                  <span class="tu-status tu-status-missing">Locked</span>
+                {% else %}
+                  <span class="tu-status tu-status-open">Open</span>
+                {% endif %}
+              </div>
+              <div class="fw-semibold small text-dark">{{ job.title }}</div>
+              <div class="small text-muted mt-1">
+                <i class="bi bi-geo-alt-fill text-danger me-1"></i>Brgy. {{ job.barangay }} &middot; {{ job.workforce_needed }} needed
+              </div>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="small text-muted mb-3">No active open map jobs at the moment.</p>
+      {% endif %}
+
+      <a href="{% url 'cebu_map' %}" class="btn btn-dark btn-sm w-100">
+        <i class="bi bi-map me-1"></i>View on Cebu Job Map
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

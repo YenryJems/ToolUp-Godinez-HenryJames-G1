@@ -190,4 +190,74 @@
     </table>
   </div>
 </div>
+
+<div class="tu-card overflow-hidden mt-4">
+  <div class="p-3 p-md-4 border-bottom">
+    <h2 class="h6 fw-bold mb-0">Client Verification Readiness</h2>
+    <div class="small text-muted">Grant the official Verified Client badge once Government ID and Barangay Clearance are approved.</div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Client</th>
+          <th>Government ID</th>
+          <th>Barangay Clearance</th>
+          <th>Badge Status</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in client_readiness_list %}
+          <tr>
+            <td>
+              <a href="{% url 'client_detail' row.id %}" class="fw-semibold text-dark text-decoration-none">
+                {{ row.client_name }}
+              </a>
+              <div class="small text-muted">@{{ row.username }} &middot; Brgy. {{ row.barangay }}</div>
+            </td>
+            <td><span class="tu-status tu-status-{{ row.government_id|lower }}">{{ row.government_id }}</span></td>
+            <td><span class="tu-status tu-status-{{ row.barangay_clearance|lower }}">{{ row.barangay_clearance }}</span></td>
+            <td>
+              {% if row.is_verified %}
+                <span class="tu-status tu-status-approved">Verified</span>
+              {% else %}
+                <span class="tu-status tu-status-pending">Unverified</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              {% if not row.is_verified %}
+                <form method="post" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="verify_client">
+                  <input type="hidden" name="client_id" value="{{ row.id }}">
+                  <button
+                    type="submit"
+                    class="btn btn-warning btn-sm"
+                    {% if not row.ready_to_verify %}disabled{% endif %}
+                  >
+                    Verify Client
+                  </button>
+                </form>
+              {% else %}
+                <form method="post" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="revoke_client">
+                  <input type="hidden" name="client_id" value="{{ row.id }}">
+                  <button type="submit" class="btn tu-btn-ghost btn-sm text-danger">
+                    Revoke Badge
+                  </button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5" class="text-center text-muted py-4">No client accounts found.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
 {% endblock %}
