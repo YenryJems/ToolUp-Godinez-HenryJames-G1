@@ -39,11 +39,16 @@
             </li>
           {% elif user.is_technician %}
             <li class="nav-item">
-              <a class="nav-link d-inline-flex align-items-center gap-1 {% if current_url == 'technician_dashboard' %}active{% endif %}" href="{% url 'accounts:technician_dashboard' %}">
-                <i class="bi bi-grid-1x2" aria-hidden="true"></i>
-                <span>Dashboard</span>
+              <a class="nav-link {% if current_url == 'technician_dashboard' %}active{% endif %}" href="{% url 'accounts:technician_dashboard' %}">
+                <i class="bi bi-grid-1x2 me-1" aria-hidden="true"></i>Dashboard
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link d-inline-flex align-items-center gap-1" href="{% url 'accounts:technician_dashboard' %}#client-bookings">
+                <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+                <span>Client Bookings</span>
                 {% if sidebar_pending_bookings %}
-                  <span class="badge rounded-pill text-white" style="background: var(--tu-yellow);">{{ sidebar_pending_bookings }}</span>
+                  <span class="badge rounded-pill text-white" style="background: var(--tu-yellow); font-size: 0.68rem;">{{ sidebar_pending_bookings }}</span>
                 {% endif %}
               </a>
             </li>
@@ -76,11 +81,13 @@
             <i class="bi bi-map me-1" aria-hidden="true"></i>Job Map
           </a>
         </li>
-        <li class="nav-item">
-          <a class="nav-link {% if current_url == 'directory' %}active{% endif %}" href="{% url 'directory' %}">
-            Service Providers
-          </a>
-        </li>
+        {% if not user.is_authenticated or not user.is_technician %}
+          <li class="nav-item">
+            <a class="nav-link {% if current_url == 'directory' %}active{% endif %}" href="{% url 'directory' %}">
+              Service Providers
+            </a>
+          </li>
+        {% endif %}
       </ul>
 
       <div class="d-flex align-items-center gap-2 ms-auto">

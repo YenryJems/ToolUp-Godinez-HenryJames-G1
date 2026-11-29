@@ -58,23 +58,29 @@ a:hover {
 .tu-shell-topbar {
   background-color: var(--tu-red) !important;
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-  min-height: 60px;
+  min-height: 54px;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
   z-index: 1050;
 }
 
 .tu-sticky-card {
   position: sticky;
-  top: 80px;
+  top: 74px;
   z-index: 10;
 }
 
 .tu-navbar .nav-link {
   color: rgba(255, 255, 255, 0.86) !important;
-  font-size: 0.875rem;
+  font-size: 0.8rem;
   font-weight: 500;
-  padding: 0.45rem 0.8rem !important;
+  padding: 0.3rem 0.62rem !important;
   border-radius: var(--tu-radius-sm);
   transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tu-navbar .nav-link i {
+  font-size: 0.82rem;
 }
 
 .tu-navbar .nav-link:hover,
@@ -87,20 +93,21 @@ a:hover {
   letter-spacing: -0.02em;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.42rem;
+  font-size: 0.96rem;
   text-decoration: none;
 }
 
 .tu-brand-mark {
-  width: 30px;
-  height: 30px;
-  border-radius: 0.5rem;
+  width: 26px;
+  height: 26px;
+  border-radius: 0.45rem;
   background: var(--tu-yellow);
   color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.9rem;
+  font-size: 0.8rem;
   flex-shrink: 0;
 }
 
@@ -109,8 +116,8 @@ a:hover {
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 999px;
-  padding: 0.25rem 0.65rem;
-  font-size: 0.75rem;
+  padding: 0.16rem 0.55rem;
+  font-size: 0.68rem;
   font-weight: 500;
 }
 
@@ -120,8 +127,8 @@ a:hover {
   color: #ffffff !important;
   border: 1px solid rgba(255, 255, 255, 0.24);
   border-radius: 999px;
-  padding: 0.25rem 0.7rem 0.25rem 0.3rem;
-  font-size: 0.82rem;
+  padding: 0.2rem 0.6rem 0.2rem 0.24rem;
+  font-size: 0.78rem;
 }
 
 .tu-profile-trigger:hover,
@@ -709,7 +716,7 @@ a:hover {
 .tu-map-workspace {
   display: grid;
   grid-template-columns: 3fr 1fr;
-  height: calc(100vh - 60px);
+  height: calc(100vh - 54px);
   min-height: 580px;
   background: var(--tu-canvas);
   overflow: hidden;
