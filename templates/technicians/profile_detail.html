@@ -57,7 +57,14 @@
       </div>
 
       <div class="pt-3 border-top">
-        <h2 class="small text-uppercase text-muted fw-semibold mb-2" style="font-size: 0.72rem; letter-spacing: 0.06em;">About & Specialties</h2>
+        <h2 class="small text-uppercase text-muted fw-semibold mb-2" style="font-size: 0.72rem; letter-spacing: 0.06em;">Specialties</h2>
+        <div class="d-flex flex-wrap gap-2 mb-4">
+          {% for spec in technician.specialties %}
+            <span class="badge bg-light text-dark border fw-medium px-3 py-2">{{ spec }}</span>
+          {% endfor %}
+        </div>
+
+        <h2 class="small text-uppercase text-muted fw-semibold mb-2" style="font-size: 0.72rem; letter-spacing: 0.06em;">About &amp; Services</h2>
         <p class="mb-4 text-dark">{{ technician.bio }}</p>
 
         <h2 class="small text-uppercase text-muted fw-semibold mb-2" style="font-size: 0.72rem; letter-spacing: 0.06em;">Screened Credentials</h2>

@@ -10,7 +10,101 @@ from accounts.ui_data import ensure_default_categories
 from bookings.models import JobPost, JobRequest
 from config.constants import get_barangay_coords
 from reviews.models import Review
+from services.models import ServiceCategory
 from technicians.models import TechnicianProfile, VerificationDocument
+
+EXTENDED_SPECIALTIES: tuple[dict, ...] = (
+    {
+        "slug": "construction",
+        "name": "Construction & Masonry",
+        "icon": "bi-hammer",
+        "description": "Concrete works, hollow block walls, tile setting, roof framing, waterproofing, and home renovations.",
+    },
+    {
+        "slug": "cashier",
+        "name": "Cashier & Retail Staff",
+        "icon": "bi-cash-register",
+        "description": "POS register operation, store opening/closing reconciliation, customer checkout, and retail inventory support.",
+    },
+    {
+        "slug": "security-guard",
+        "name": "Security Guard",
+        "icon": "bi-shield-check",
+        "description": "Licensed residential, condo, commercial, and event security patrols, access control, and CCTV monitoring.",
+    },
+    {
+        "slug": "carpentry",
+        "name": "Carpentry & Furniture",
+        "icon": "bi-tools",
+        "description": "Custom cabinets, door & lock installation, wooden deck repairs, shelving, and furniture assembly.",
+    },
+    {
+        "slug": "aircon-hvac",
+        "name": "Aircon & Refrigeration",
+        "icon": "bi-snow2",
+        "description": "Split-type and window aircon cleaning, freon recharging, compressor checks, and commercial chiller servicing.",
+    },
+    {
+        "slug": "housekeeping",
+        "name": "Housekeeping & Cleaning",
+        "icon": "bi-stars",
+        "description": "Deep condo/home cleaning, post-construction cleanup, upholstery sanitization, and office janitorial.",
+    },
+    {
+        "slug": "painting",
+        "name": "Painting & Finishing",
+        "icon": "bi-brush-fill",
+        "description": "Interior and exterior house painting, skim coating, elastomeric waterproofing, and wood varnishing.",
+    },
+    {
+        "slug": "delivery-logistics",
+        "name": "Delivery & Logistics",
+        "icon": "bi-truck",
+        "description": "Cebu City lipat-bahay helpers, appliance hauling, warehouse loading, and on-demand courier runs.",
+    },
+    {
+        "slug": "event-staff",
+        "name": "Event Staff & Catering",
+        "icon": "bi-people-fill",
+        "description": "Banquet servers, ushering, registration desk crew, stage setup, and event teardown across Cebu City.",
+    },
+)
+
+EXTRA_MULTI_PROVIDERS: tuple[tuple, ...] = (
+    # (username, first, last, primary_slug, extra_slugs, brgy, rate, is_verified, bio)
+    ("sp_ramiro", "Ramiro", "Castañeda", "construction", ("carpentry", "painting"), "Lahug", "550.00", True, "Foreman and mason handling concrete pouring, CHB walls, tiling, and residential remodeling."),
+    ("sp_danilo", "Danilo", "Bautista", "construction", ("plumbing", "painting"), "Talamban", "500.00", True, "Waterproofing, roof leak repair, plastering, and full bathroom tile renovations."),
+    ("sp_claire", "Claire", "Osorio", "cashier", ("event-staff", "housekeeping"), "Mabolo", "350.00", True, "Experienced POS cashier for cafes, pop-up bazaars, and retail stores with cash balancing skills."),
+    ("sp_hannah", "Hannah", "Yap", "cashier", ("event-staff",), "Kamputhaw", "360.00", True, "Retail cashier and registration desk specialist near Ayala Center Cebu and IT Park."),
+    ("sp_rolando", "Rolando", "Magsaysay", "security-guard", ("delivery-logistics",), "Apas", "420.00", True, "SOSIA-licensed security guard for subdivisions, IT Park offices, and private events."),
+    ("sp_edgar", "Edgar", "Pascual", "security-guard", ("event-staff",), "Capitol Site", "410.00", True, "Night-shift commercial guard, crowd control, and VIP gate screening specialist."),
+    ("sp_nestor", "Nestor", "Villanueva", "carpentry", ("construction", "painting"), "Guadalupe", "480.00", True, "Custom kitchen cabinetry, solid wood door hanging, and modular closet assembly."),
+    ("sp_ferdinand", "Ferdinand", "Lim", "aircon-hvac", ("electrical",), "Banilad", "520.00", True, "Inverter split-type aircon chemical wash, freon top-up, and dedicated AC circuit checks."),
+    ("sp_alvin", "Alvin", "Serrano", "aircon-hvac", ("electrical", "plumbing"), "Kasambagan", "500.00", True, "Window and split AC maintenance, drain line unclogging, and commercial chiller repair."),
+    ("sp_marites", "Marites", "Solis", "housekeeping", ("event-staff",), "Lahug", "340.00", True, "Detailed condo deep cleaning, move-in/move-out sanitation, and post-renovation cleanup."),
+    ("sp_jennifer", "Jennifer", "Cruz", "housekeeping", ("cashier",), "Banilad", "350.00", True, "Airbnb turnaround specialist, linen care, and residential housekeeping across North Cebu."),
+    ("sp_ronald", "Ronald", "Tejada", "painting", ("construction", "carpentry"), "Labangon", "440.00", True, "Interior accent walls, exterior elastomeric waterproofing, and ceiling skim coating."),
+    ("sp_bobby", "Bobby", "Navarro", "delivery-logistics", ("construction",), "Mambaling", "390.00", True, "Lipat-bahay crew lead, heavy appliance hauling, and warehouse stock loading."),
+    ("sp_kristine", "Kristine", "Romero", "event-staff", ("cashier",), "Luz", "370.00", True, "Corporate event registration, banquet ushering, and weekend bazaar cashier support."),
+    ("sp_jomar", "Jomar", "Dela Pena", "security-guard", ("construction",), "Punta Princesa", "400.00", True, "Licensed site security guard for active construction sites and residential compounds."),
+    ("sp_leah", "Leah", "Vargas", "cashier", ("it-troubleshooting",), "Capitol Site", "380.00", True, "POS cashier comfortable with tablet POS systems, receipt printers, and inventory logs."),
+)
+
+EXTRA_MULTI_JOBS: tuple[tuple, ...] = (
+    # (client_username, cat_slug, title, description, workforce, barangay, address, lat, lng, is_locked)
+    ("client_miguel", "construction", "Perimeter Fence CHB Masonry & Plastering", "Build 12-meter hollow block perimeter extension with smooth cement plaster finish.", 4, "Banilad", "Sto. Nino Village, Brgy. Banilad", "10.346500", "123.913200", False),
+    ("client_andrea", "cashier", "Weekend Pop-Up Coffee Booth POS Cashier (2 Days)", "Need friendly, accurate POS cashier for Saturday-Sunday coffee pop-up near IT Park.", 2, "Apas", "Central Bloc Plaza, Cebu IT Park, Brgy. Apas", "10.330900", "123.905600", False),
+    ("client_rafael", "security-guard", "Night-Shift Compound Gate Security Guard (7 Days)", "Licensed security guard needed for 8PM–6AM residential compound gate duty and logbook.", 2, "Guadalupe", "V. Rama Ave., Brgy. Guadalupe", "10.320800", "123.882100", False),
+    ("client_bianca", "aircon-hvac", "3 Split-Type Inverter Aircon General Cleaning", "Full coil wash, drain flushing, and pressure check for 3 condo split-type units.", 2, "Kamputhaw", "Cebu Business Park, Brgy. Kamputhaw", "10.317400", "123.905200", False),
+    ("client_demo", "carpentry", "Custom Under-Stairs Storage Cabinet & Door Locks", "Fabricate laminated plywood under-stairs cabinet and replace 2 bedroom mortise locks.", 2, "Lahug", "Wilson St., Brgy. Lahug", "10.327200", "123.896200", False),
+    ("client_bianca", "housekeeping", "Post-Renovation Deep Condo Cleaning (85 sqm)", "Remove fine drywall dust, clean glass balconies, and sanitize kitchen and 2 bathrooms.", 3, "Luz", "Mindanao Ave., Brgy. Luz", "10.323100", "123.906900", False),
+    ("client_miguel", "painting", "2-Storey Exterior Elastomeric Repainting", "Pressure wash exterior walls, patch hairline cracks, and apply 2 coats weatherproof paint.", 3, "Talamban", "Silver Hills, Brgy. Talamban", "10.362100", "123.917500", False),
+    ("client_andrea", "delivery-logistics", "Cafe Bakery Equipment Hauling (Mabolo to Lahug)", "Need 3 strong helpers to load and unload commercial oven and display chiller.", 3, "Mabolo", "Pope John Paul II Ave., Brgy. Mabolo", "10.321800", "123.910400", False),
+    ("client_demo", "event-staff", "Family Anniversary Dinner Servers & Setup Crew", "Need 4 uniformed event staff for table setup, buffet assistance, and post-event pack-up.", 4, "Capitol Site", "Escario St., Brgy. Capitol Site", "10.316400", "123.893800", False),
+    ("client_paolo", "construction", "Kitchen Countertop Ceramic Tile Replacement", "Remove chipped countertop tiles and install new 60x60 porcelain slabs with epoxy grout.", 2, "Labangon", "A. Lopez St., Brgy. Labangon", "10.304100", "123.883100", False),
+    ("client_rafael", "security-guard", "Retail Store Grand Opening Entrance Security", "2 licensed guards for customer queue management and parking area monitoring.", 2, "Sambag II", "Jones Ave. / Osmena Blvd., Brgy. Sambag II", "10.307900", "123.891400", False),
+    ("client_andrea", "cashier", "Bakery Morning Shift Relief Cashier", "Handle morning checkout rush (6AM–2PM) and end-of-shift POS Z-reading.", 1, "Kasambagan", "F. Cabahug St., Brgy. Kasambagan", "10.326600", "123.910200", False),
+)
 
 SHOWCASE_PROVIDERS: tuple[dict, ...] = (
     ("sp_arthur", "Arthur", "Del Rosario", "plumbing", "Banilad", "460.00", True, "Residential water heater, booster pump, and PVC main line specialist in Banilad and Talamban."),
@@ -81,6 +175,16 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options) -> None:
         categories = {cat.slug: cat for cat in ensure_default_categories()}
+        for spec in EXTENDED_SPECIALTIES:
+            cat, _ = ServiceCategory.objects.update_or_create(
+                slug=spec["slug"],
+                defaults={
+                    "name": spec["name"],
+                    "icon": spec["icon"],
+                    "description": spec["description"],
+                },
+            )
+            categories[cat.slug] = cat
 
         # 1. Seed 24 additional Service Providers
         providers_by_username: dict[str, CustomUser] = {}
@@ -259,9 +363,100 @@ class Command(BaseCommand):
                     },
                 )
 
+        # 5. Seed multi-specialty Service Providers (Construction, Cashier, Security Guard, etc.)
+        for username, first, last, primary_slug, extra_slugs, brgy, rate, is_verified, bio in EXTRA_MULTI_PROVIDERS:
+            user, _ = CustomUser.objects.update_or_create(
+                username=username,
+                defaults={
+                    "email": f"{username}@toolup.cebu.ph",
+                    "first_name": first,
+                    "last_name": last,
+                    "role": CustomUser.Role.TECHNICIAN,
+                    "barangay": brgy,
+                    "bio": bio,
+                    "is_verified": is_verified,
+                    "is_active": True,
+                },
+            )
+            user.set_password(DEMO_PASSWORD)
+            user.save()
+            profile, _ = TechnicianProfile.objects.update_or_create(
+                user=user,
+                defaults={
+                    "category": categories[primary_slug],
+                    "barangay": brgy,
+                    "bio": bio,
+                    "hourly_rate": Decimal(rate),
+                    "is_accepting_bookings": True,
+                    "is_verified": is_verified,
+                },
+            )
+            profile.specialties.set([categories[s] for s in extra_slugs if s in categories])
+            for doc_type in VerificationDocument.DocumentType.values:
+                VerificationDocument.objects.update_or_create(
+                    technician=profile,
+                    document_type=doc_type,
+                    defaults={
+                        "user": user,
+                        "file_path": f"verification_docs/{username}_{doc_type.lower()}.pdf",
+                        "status": (
+                            VerificationDocument.Status.APPROVED
+                            if is_verified
+                            else VerificationDocument.Status.PENDING
+                        ),
+                        "rejection_reason": "",
+                    },
+                )
+
+        # Assign realistic secondary specialties to tech_demo & existing demo providers
+        demo_extra_map = {
+            "tech_demo": ("construction", "aircon-hvac"),
+            "tech_ramon": ("aircon-hvac", "construction"),
+            "tech_clarisse": ("cashier",),
+            "tech_dante": ("carpentry", "painting"),
+            "tech_elena": ("aircon-hvac",),
+        }
+        for uname, slugs in demo_extra_map.items():
+            prof = TechnicianProfile.objects.filter(user__username=uname).first()
+            if prof is not None:
+                prof.specialties.set([categories[s] for s in slugs if s in categories])
+
+        # 6. Seed 12 additional Cebu City Map Jobs across the new specialties
+        for (
+            client_uname,
+            cat_slug,
+            title,
+            desc,
+            workforce,
+            brgy,
+            address,
+            lat,
+            lng,
+            is_locked,
+        ) in EXTRA_MULTI_JOBS:
+            c_user = clients_by_username.get(client_uname) or existing_demo_client
+            if c_user is None or cat_slug not in categories:
+                continue
+            JobPost.objects.update_or_create(
+                client=c_user,
+                title=title,
+                defaults={
+                    "category": categories[cat_slug],
+                    "description": desc,
+                    "workforce_needed": workforce,
+                    "barangay": brgy,
+                    "address": address,
+                    "latitude": Decimal(lat),
+                    "longitude": Decimal(lng),
+                    "is_locked": is_locked,
+                    "status": JobPost.Status.OPEN,
+                },
+            )
+
         self.stdout.write(
             self.style.SUCCESS(
-                f"Showcase seed complete! Total Service Providers: {TechnicianProfile.objects.count()} "
+                f"Showcase seed complete! Specialties: {ServiceCategory.objects.count()}, "
+                f"Total Service Providers: {TechnicianProfile.objects.count()} "
                 f"(Verified: {TechnicianProfile.objects.filter(is_verified=True).count()}), "
                 f"Total Clients: {CustomUser.objects.filter(role=CustomUser.Role.CLIENT).count()}, "
                 f"Total Cebu Map Jobs: {JobPost.objects.count()}, "

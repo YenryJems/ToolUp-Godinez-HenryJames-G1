@@ -104,12 +104,22 @@ def serialize_technician(
         review_count = review_count_override or 0
 
     full_name = profile.user.get_full_name().strip() or profile.user.username
+    extra_specs = list(profile.specialties.all())
+    specialty_names = [profile.category.name]
+    specialty_slugs = [profile.category.slug]
+    for spec in extra_specs:
+        if spec.slug not in specialty_slugs:
+            specialty_slugs.append(spec.slug)
+            specialty_names.append(spec.name)
+
     return {
         "id": profile.pk,
         "full_name": full_name,
         "initials": _user_initials(profile.user),
         "category_slug": profile.category.slug,
         "category_name": profile.category.name,
+        "specialties": specialty_names,
+        "specialty_slugs": specialty_slugs,
         "barangay": profile.barangay,
         "bio": profile.bio,
         "hourly_rate": f"{profile.hourly_rate:.2f}",
@@ -195,29 +205,32 @@ def serialize_review(review: Review) -> dict:
 
 
 def get_categories_with_counts() -> list[dict]:
-    """Return service categories annotated with verified, bookable technician counts."""
-    qs = ServiceCategory.objects.annotate(
-        tech_count=Count(
-            "technicians",
-            filter=Q(
-                technicians__is_verified=True,
-                technicians__is_accepting_bookings=True,
-            ),
-            distinct=True,
-        )
-    ).order_by("id")
+    """Return service categories annotated with verified, bookable service provider counts."""
+    qs = ServiceCategory.objects.order_by("id")
     if not qs.exists():
         return [{**cat, "tech_count": 0} for cat in DEFAULT_CATEGORIES]
-    return [
-        {
-            "slug": cat.slug,
-            "name": cat.name,
-            "icon": cat.icon,
-            "description": cat.description,
-            "tech_count": cat.tech_count,
-        }
-        for cat in qs
-    ]
+    results = []
+    for cat in qs:
+        count = (
+            TechnicianProfile.objects.filter(
+                is_verified=True,
+                is_accepting_bookings=True,
+                user__is_active=True,
+            )
+            .filter(Q(category=cat) | Q(specialties=cat))
+            .distinct()
+            .count()
+        )
+        results.append(
+            {
+                "slug": cat.slug,
+                "name": cat.name,
+                "icon": cat.icon,
+                "description": cat.description,
+                "tech_count": count,
+            }
+        )
+    return results
 
 
 def filter_verified_technicians(
@@ -225,9 +238,10 @@ def filter_verified_technicians(
     category: str = "",
     barangay: str = "",
 ) -> list[dict]:
-    """Query verified, accepting-booking technicians filtered by keyword, category, and barangay."""
+    """Query verified, accepting-booking providers filtered by keyword, specialty, and barangay."""
     qs = (
         TechnicianProfile.objects.select_related("user", "category")
+        .prefetch_related("specialties")
         .filter(is_verified=True, is_accepting_bookings=True, user__is_active=True)
         .annotate(
             avg_rating_val=Avg("technician_reviews__rating"),
@@ -235,7 +249,7 @@ def filter_verified_technicians(
         )
     )
     if category:
-        qs = qs.filter(category__slug=category)
+        qs = qs.filter(Q(category__slug=category) | Q(specialties__slug=category))
     if barangay:
         qs = qs.filter(barangay=barangay)
     q_norm = query.strip()
@@ -244,10 +258,12 @@ def filter_verified_technicians(
             Q(bio__icontains=q_norm)
             | Q(category__name__icontains=q_norm)
             | Q(category__description__icontains=q_norm)
+            | Q(specialties__name__icontains=q_norm)
             | Q(user__first_name__icontains=q_norm)
             | Q(user__last_name__icontains=q_norm)
             | Q(barangay__icontains=q_norm)
         )
+    qs = qs.distinct()
     return [
         serialize_technician(
             tech,

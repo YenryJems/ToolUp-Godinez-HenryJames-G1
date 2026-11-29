@@ -80,7 +80,26 @@
           </div>
 
           <div class="col-12">
-            <label for="id_bio" class="form-label small fw-medium mb-1">Service Bio & Specialties <span class="text-danger">*</span></label>
+            <label class="form-label small fw-medium mb-1">Additional Specialties (Optional — Select Multiple)</label>
+            <div class="d-flex flex-wrap gap-2 p-3 rounded-3 border" style="background: var(--tu-canvas);">
+              {% for cat in categories %}
+                <label class="d-inline-flex align-items-center gap-1 px-2 py-1 rounded-pill bg-white border small" style="cursor: pointer;">
+                  <input
+                    type="checkbox"
+                    class="form-check-input m-0"
+                    name="specialties"
+                    value="{{ cat.slug }}"
+                    {% if cat.slug in tech_profile.specialty_slugs and cat.slug != tech_profile.category_slug %}checked{% endif %}
+                  >
+                  <span>{{ cat.name }}</span>
+                </label>
+              {% endfor %}
+            </div>
+            <div class="form-text small">Clients filtering by any of your selected specialties will find your profile.</div>
+          </div>
+
+          <div class="col-12">
+            <label for="id_bio" class="form-label small fw-medium mb-1">Service Bio &amp; Specialties <span class="text-danger">*</span></label>
             <textarea
               id="id_bio"
               name="bio"
