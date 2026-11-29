@@ -104,7 +104,7 @@
 
       <!-- Subtle Map Attribution Badge -->
       <div class="tu-map-attribution" id="tu-map-attribution">
-        Cebu City &middot; &copy; OpenStreetMap contributors
+        Cebu City &middot; OpenFreeMap &middot; &copy; OpenStreetMap contributors
       </div>
 
       <!-- Floating Draft Pin Confirmation Bar (Client Click-to-Pin) -->
@@ -362,7 +362,9 @@
   </div>
   {% endif %}
 
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script id="tu-initial-jobs" type="application/json">{{ initial_jobs_json|safe }}</script>
   <script id="tu-barangay-coords" type="application/json">{{ barangay_coords_json|safe }}</script>
-  <script src="{% static 'js/cebu_map.js' %}?v=map4"></script>
+  <script src="{% static 'js/cebu_map.js' %}?v=map7"></script>
 {% endblock %}

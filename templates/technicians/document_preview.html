@@ -85,6 +85,9 @@
 
         <dt class="col-5 text-muted fw-medium">Submitted</dt>
         <dd class="col-7 text-end mb-0">{{ doc.submitted_at }}</dd>
+
+        <dt class="col-5 text-muted fw-medium">Storage</dt>
+        <dd class="col-7 text-end mb-0">{{ storage_backend }}</dd>
       </dl>
 
       {% if doc.rejection_reason %}

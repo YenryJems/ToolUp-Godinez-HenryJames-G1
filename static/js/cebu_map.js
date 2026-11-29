@@ -1,4 +1,4 @@
-/* ToolUp Interactive 75|25 Cebu City Map Controller (Google Maps API + Real Building-Footprint Slippy Engine) */
+/* ToolUp Interactive 75|25 Cebu City Map Controller (Google Maps API + OpenFreeMap MapLibre GL) */
 (function () {
   "use strict";
 
@@ -15,36 +15,22 @@
   const barangayCoordsEl = document.getElementById("tu-barangay-coords");
   const BARANGAY_COORDS = barangayCoordsEl ? JSON.parse(barangayCoordsEl.textContent) : {};
 
-  const TILE_SIZE = 256;
-  const MIN_ZOOM = 11;
-  const MAX_ZOOM = 19;
-  const DEFAULT_ZOOM = 15; // Shows real Cebu City building footprint blocks right away
+  const DEFAULT_ZOOM = 15.2; // Shows crisp real Cebu City building footprint blocks on load
+  const STYLE_CLEAN_URL = "https://tiles.openfreemap.org/styles/liberty";
+  const STYLE_GTA_URL = "https://tiles.openfreemap.org/styles/positron";
 
   const state = {
     jobs: initialJobsEl ? JSON.parse(initialJobsEl.textContent) : [],
     selectedJobId: null,
     draftPin: null, // { lat, lng, barangay }
-    engine: null, // "google" | "slippy"
+    engine: null, // "google" | "maplibre"
     styleMode: "clean", // "clean" | "gta"
     gmap: null,
     gmarkers: new Map(),
     gdraftMarker: null,
-    slippy: {
-      lat: CENTER_LAT,
-      lng: CENTER_LNG,
-      zoom: DEFAULT_ZOOM,
-      isDragging: false,
-      dragMoved: false,
-      startX: 0,
-      startY: 0,
-      startWorldX: 0,
-      startWorldY: 0,
-      lastWheelTs: 0,
-      pruneTimer: null,
-      tilesLayer: null,
-      pinsLayer: null,
-      tileCache: new Map(),
-    },
+    mlmap: null,
+    mlmarkers: new Map(),
+    mldraftMarker: null,
   };
 
   function getCsrfToken() {
@@ -127,6 +113,10 @@
       state.gdraftMarker.setMap(null);
       state.gdraftMarker = null;
     }
+    if (state.mldraftMarker) {
+      state.mldraftMarker.remove();
+      state.mldraftMarker = null;
+    }
     renderDraftConfirmBar();
     renderPins();
   }
@@ -166,25 +156,6 @@
     bar.querySelector("#tu-cancel-draft-pin")?.addEventListener("click", clearDraftPin);
   }
 
-  /* =========================================================================
-     Web Mercator Projection Helpers & Overlapping-Pin Offset
-     ========================================================================= */
-  function latLngToWorld(lat, lng, zoom) {
-    const scale = TILE_SIZE * Math.pow(2, zoom);
-    const x = ((lng + 180) / 360) * scale;
-    const sinLat = Math.sin((lat * Math.PI) / 180);
-    const y = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale;
-    return { x, y };
-  }
-
-  function worldToLatLng(x, y, zoom) {
-    const scale = TILE_SIZE * Math.pow(2, zoom);
-    const lng = (x / scale) * 360 - 180;
-    const n = Math.PI - (2 * Math.PI * y) / scale;
-    const lat = (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
-    return { lat, lng };
-  }
-
   function computePinDisplayCoords(jobs) {
     // Gently spiral-offset pins sharing identical coordinates so none hide underneath another
     const bucketCounts = new Map();
@@ -203,316 +174,146 @@
     });
   }
 
-  /* =========================================================================
-     Real Building-Footprint Slippy Map Engine (OSM Standard + Tile Buffering)
-     ========================================================================= */
-  function pruneStaleTiles(activeZoom, activeKeys) {
-    const { tileCache } = state.slippy;
-    for (const [key, entry] of tileCache.entries()) {
-      if (entry.zoom !== activeZoom || !activeKeys.has(key)) {
-        entry.img.remove();
-        tileCache.delete(key);
-      }
-    }
-  }
+  function createPinElement(job, isSelected) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `tu-map-pin-btn tu-ml-pin ${job.is_locked ? "is-locked" : ""} ${isSelected ? "is-selected" : ""}`;
+    btn.dataset.jobPin = String(job.id);
+    btn.setAttribute("aria-label", `${job.title} in Brgy. ${job.barangay}`);
 
-  function renderSlippyView() {
-    const canvas = document.getElementById("tu-map-canvas");
-    const { tilesLayer, pinsLayer, lat, lng, zoom, tileCache } = state.slippy;
-    if (!canvas || !tilesLayer || !pinsLayer) return;
+    const fill = job.is_locked ? "#64748b" : "#ea4335";
+    const stroke = job.is_locked ? "#475569" : "#b91c1c";
+    const dot = job.is_locked ? "#e2e8f0" : "#ffffff";
 
-    const width = canvas.clientWidth || 960;
-    const height = canvas.clientHeight || 640;
-    const centerWorld = latLngToWorld(lat, lng, zoom);
-    const topLeftX = centerWorld.x - width / 2;
-    const topLeftY = centerWorld.y - height / 2;
-
-    const minTileX = Math.floor(topLeftX / TILE_SIZE) - 1;
-    const maxTileX = Math.floor((topLeftX + width) / TILE_SIZE) + 1;
-    const minTileY = Math.floor(topLeftY / TILE_SIZE) - 1;
-    const maxTileY = Math.floor((topLeftY + height) / TILE_SIZE) + 1;
-    const maxIndex = Math.pow(2, zoom);
-
-    const activeKeys = new Set();
-    let pendingLoads = 0;
-
-    // Reposition any buffered previous-zoom tiles scaled underneath so there is zero gray flash
-    for (const entry of tileCache.values()) {
-      if (entry.zoom !== zoom) {
-        const scaleFactor = Math.pow(2, zoom - entry.zoom);
-        const scaledSize = TILE_SIZE * scaleFactor;
-        const px = entry.tx * scaledSize - topLeftX;
-        const py = entry.ty * scaledSize - topLeftY;
-        entry.img.style.zIndex = "1";
-        entry.img.style.width = `${scaledSize}px`;
-        entry.img.style.height = `${scaledSize}px`;
-        entry.img.style.transform = `translate3d(${Math.round(px)}px, ${Math.round(py)}px, 0)`;
-      }
-    }
-
-    for (let tx = minTileX; tx <= maxTileX; tx++) {
-      for (let ty = minTileY; ty <= maxTileY; ty++) {
-        if (ty < 0 || ty >= maxIndex) continue;
-        const wrappedX = ((tx % maxIndex) + maxIndex) % maxIndex;
-        const key = `${zoom}/${wrappedX}/${ty}`;
-        activeKeys.add(key);
-
-        let entry = tileCache.get(key);
-        if (!entry) {
-          const img = document.createElement("img");
-          img.src = `https://tile.openstreetmap.org/${zoom}/${wrappedX}/${ty}.png`;
-          img.alt = "";
-          img.draggable = false;
-          img.className = "tu-slippy-tile";
-          img.style.zIndex = "2";
-          entry = { img, zoom, tx, ty, loaded: false };
-          pendingLoads += 1;
-          img.addEventListener("load", () => {
-            entry.loaded = true;
-            img.classList.add("is-loaded");
-          });
-          tileCache.set(key, entry);
-          tilesLayer.appendChild(img);
-        } else if (!entry.loaded) {
-          pendingLoads += 1;
-        }
-
-        const px = Math.round(tx * TILE_SIZE - topLeftX);
-        const py = Math.round(ty * TILE_SIZE - topLeftY);
-        entry.img.style.zIndex = "2";
-        entry.img.style.width = `${TILE_SIZE}px`;
-        entry.img.style.height = `${TILE_SIZE}px`;
-        entry.img.style.transform = `translate3d(${px}px, ${py}px, 0)`;
-      }
-    }
-
-    window.clearTimeout(state.slippy.pruneTimer);
-    if (pendingLoads === 0) {
-      pruneStaleTiles(zoom, activeKeys);
-    } else {
-      state.slippy.pruneTimer = window.setTimeout(() => pruneStaleTiles(zoom, activeKeys), 480);
-    }
-
-    // Position Google-style Red Teardrop Pins + optional Client draft pin
-    const positioned = computePinDisplayCoords(state.jobs);
-    const jobPinsHtml = positioned
-      .map(({ job, lat: pLat, lng: pLng }) => {
-        const pt = latLngToWorld(pLat, pLng, zoom);
-        const left = pt.x - topLeftX;
-        const top = pt.y - topLeftY;
-        const isSelected = job.id === state.selectedJobId;
-        const lockedClass = job.is_locked ? "is-locked" : "";
-        const selectedClass = isSelected ? "is-selected" : "";
-        const fill = job.is_locked ? "#64748b" : "#ea4335";
-        const stroke = job.is_locked ? "#475569" : "#b91c1c";
-        const dot = job.is_locked ? "#e2e8f0" : "#ffffff";
-
-        return `
-          <button
-            type="button"
-            class="tu-map-pin-btn ${lockedClass} ${selectedClass}"
-            data-job-pin="${job.id}"
-            style="transform: translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0);"
-            aria-label="${escapeHtml(job.title)} in Brgy. ${escapeHtml(job.barangay)}"
-          >
-            ${isSelected ? '<span class="tu-map-pin-pulse"></span>' : ""}
-            <span class="tu-map-pin-shadow"></span>
-            <svg class="tu-map-pin-svg" viewBox="0 0 32 42" width="32" height="42" aria-hidden="true">
-              <path
-                d="M16 1C8.3 1 2 7.3 2 15c0 10.2 12.6 24.4 13.1 25a1.2 1.2 0 0 0 1.8 0C17.4 39.4 30 25.2 30 15 30 7.3 23.7 1 16 1z"
-                fill="${fill}"
-                stroke="${stroke}"
-                stroke-width="1.6"
-              />
-              <circle cx="16" cy="14.5" r="5.2" fill="${dot}"/>
-            </svg>
-            <span class="tu-map-pin-label">${escapeHtml(job.barangay)}</span>
-          </button>
-        `;
-      })
-      .join("");
-
-    let draftPinHtml = "";
-    if (state.draftPin) {
-      const dpt = latLngToWorld(state.draftPin.lat, state.draftPin.lng, zoom);
-      const dLeft = dpt.x - topLeftX;
-      const dTop = dpt.y - topLeftY;
-      draftPinHtml = `
-        <div
-          class="tu-map-pin-btn tu-map-pin-draft"
-          style="transform: translate3d(${dLeft.toFixed(1)}px, ${dTop.toFixed(1)}px, 0);"
-          aria-label="Draft job pin"
-        >
-          <span class="tu-map-pin-pulse"></span>
-          <svg class="tu-map-pin-svg" viewBox="0 0 32 42" width="34" height="44" aria-hidden="true">
-            <path
-              d="M16 1C8.3 1 2 7.3 2 15c0 10.2 12.6 24.4 13.1 25a1.2 1.2 0 0 0 1.8 0C17.4 39.4 30 25.2 30 15 30 7.3 23.7 1 16 1z"
-              fill="#facc15"
-              stroke="#dc2626"
-              stroke-width="2"
-            />
-            <circle cx="16" cy="14.5" r="5" fill="#dc2626"/>
-          </svg>
-          <span class="tu-map-pin-label">New Job Pin</span>
-        </div>
-      `;
-    }
-
-    pinsLayer.innerHTML = jobPinsHtml + draftPinHtml;
-
-    pinsLayer.querySelectorAll("[data-job-pin]").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        selectJob(parseInt(btn.dataset.jobPin, 10));
-      });
-    });
-  }
-
-  function zoomSlippy(delta, anchorClientX = null, anchorClientY = null) {
-    const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, state.slippy.zoom + delta));
-    if (nextZoom === state.slippy.zoom) return;
-
-    const canvas = document.getElementById("tu-map-canvas");
-    if (canvas && anchorClientX !== null && anchorClientY !== null) {
-      // Keep the exact Cebu City street/building under the mouse cursor fixed while zooming
-      const rect = canvas.getBoundingClientRect();
-      const offsetX = anchorClientX - rect.left - rect.width / 2;
-      const offsetY = anchorClientY - rect.top - rect.height / 2;
-      const centerWorld = latLngToWorld(state.slippy.lat, state.slippy.lng, state.slippy.zoom);
-      const anchorLatLng = worldToLatLng(
-        centerWorld.x + offsetX,
-        centerWorld.y + offsetY,
-        state.slippy.zoom
-      );
-      const anchorWorldNext = latLngToWorld(anchorLatLng.lat, anchorLatLng.lng, nextZoom);
-      const nextCenter = worldToLatLng(
-        anchorWorldNext.x - offsetX,
-        anchorWorldNext.y - offsetY,
-        nextZoom
-      );
-      state.slippy.lat = Math.min(10.45, Math.max(10.18, nextCenter.lat));
-      state.slippy.lng = Math.min(124.05, Math.max(123.75, nextCenter.lng));
-    }
-
-    state.slippy.zoom = nextZoom;
-    renderSlippyView();
-  }
-
-  function initSlippyTileMap() {
-    state.engine = "slippy";
-    const canvas = document.getElementById("tu-map-canvas");
-    if (!canvas) return;
-
-    canvas.innerHTML = `
-      <div class="tu-slippy-stage" id="tu-slippy-stage">
-        <div class="tu-slippy-tiles is-clean-google" id="tu-slippy-tiles"></div>
-        <div class="tu-slippy-pins" id="tu-slippy-pins"></div>
-      </div>
+    btn.innerHTML = `
+      ${isSelected ? '<span class="tu-map-pin-pulse"></span>' : ""}
+      <span class="tu-map-pin-shadow"></span>
+      <svg class="tu-map-pin-svg" viewBox="0 0 32 42" width="32" height="42" aria-hidden="true">
+        <path
+          d="M16 1C8.3 1 2 7.3 2 15c0 10.2 12.6 24.4 13.1 25a1.2 1.2 0 0 0 1.8 0C17.4 39.4 30 25.2 30 15 30 7.3 23.7 1 16 1z"
+          fill="${fill}"
+          stroke="${stroke}"
+          stroke-width="1.6"
+        />
+        <circle cx="16" cy="14.5" r="5.2" fill="${dot}"/>
+      </svg>
+      <span class="tu-map-pin-label">${escapeHtml(job.barangay)}</span>
     `;
-
-    const stage = document.getElementById("tu-slippy-stage");
-    state.slippy.tilesLayer = document.getElementById("tu-slippy-tiles");
-    state.slippy.pinsLayer = document.getElementById("tu-slippy-pins");
-
-    const beginDrag = (clientX, clientY) => {
-      state.slippy.isDragging = true;
-      state.slippy.dragMoved = false;
-      state.slippy.startX = clientX;
-      state.slippy.startY = clientY;
-      const cw = latLngToWorld(state.slippy.lat, state.slippy.lng, state.slippy.zoom);
-      state.slippy.startWorldX = cw.x;
-      state.slippy.startWorldY = cw.y;
-      stage.classList.add("is-dragging");
-    };
-
-    const moveDrag = (clientX, clientY) => {
-      if (!state.slippy.isDragging) return;
-      const dx = clientX - state.slippy.startX;
-      const dy = clientY - state.slippy.startY;
-      if (Math.hypot(dx, dy) > 5) state.slippy.dragMoved = true;
-      const next = worldToLatLng(
-        state.slippy.startWorldX - dx,
-        state.slippy.startWorldY - dy,
-        state.slippy.zoom
-      );
-      state.slippy.lat = Math.min(10.45, Math.max(10.18, next.lat));
-      state.slippy.lng = Math.min(124.05, Math.max(123.75, next.lng));
-      renderSlippyView();
-    };
-
-    const endDrag = () => {
-      if (!state.slippy.isDragging) return;
-      state.slippy.isDragging = false;
-      stage.classList.remove("is-dragging");
-    };
-
-    // Mouse drag
-    stage.addEventListener("mousedown", (e) => {
-      if (e.button !== 0 || e.target.closest("[data-job-pin]")) return;
-      beginDrag(e.clientX, e.clientY);
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      selectJob(job.id);
     });
-    window.addEventListener("mousemove", (e) => moveDrag(e.clientX, e.clientY));
-    window.addEventListener("mouseup", endDrag);
+    return btn;
+  }
 
-    // Touch drag for mobile
-    stage.addEventListener(
-      "touchstart",
-      (e) => {
-        if (e.touches.length !== 1 || e.target.closest("[data-job-pin]")) return;
-        beginDrag(e.touches[0].clientX, e.touches[0].clientY);
-      },
-      { passive: true }
-    );
-    stage.addEventListener(
-      "touchmove",
-      (e) => {
-        if (e.touches.length !== 1) return;
-        moveDrag(e.touches[0].clientX, e.touches[0].clientY);
-      },
-      { passive: true }
-    );
-    stage.addEventListener("touchend", endDrag);
+  function createDraftPinElement() {
+    const el = document.createElement("div");
+    el.className = "tu-map-pin-btn tu-ml-pin tu-map-pin-draft";
+    el.setAttribute("aria-label", "Draft job pin");
+    el.innerHTML = `
+      <span class="tu-map-pin-pulse"></span>
+      <svg class="tu-map-pin-svg" viewBox="0 0 32 42" width="34" height="44" aria-hidden="true">
+        <path
+          d="M16 1C8.3 1 2 7.3 2 15c0 10.2 12.6 24.4 13.1 25a1.2 1.2 0 0 0 1.8 0C17.4 39.4 30 25.2 30 15 30 7.3 23.7 1 16 1z"
+          fill="#facc15"
+          stroke="#dc2626"
+          stroke-width="2"
+        />
+        <circle cx="16" cy="14.5" r="5" fill="#dc2626"/>
+      </svg>
+      <span class="tu-map-pin-label">New Job Pin</span>
+    `;
+    return el;
+  }
 
-    // Click to drop a visible draft pin for Clients
-    stage.addEventListener("click", (e) => {
-      if (state.slippy.dragMoved) {
-        state.slippy.dragMoved = false;
-        return;
+  /* =========================================================================
+     OpenFreeMap + MapLibre GL Engine (Real Cebu City Building Blocks, Zero Key)
+     ========================================================================= */
+  function enhanceBuildingBlocksLayer() {
+    const map = state.mlmap;
+    if (!map || !map.isStyleLoaded()) return;
+    const isGta = state.styleMode === "gta";
+    const layers = map.getStyle()?.layers || [];
+
+    layers.forEach((layer) => {
+      if (layer.id.toLowerCase().includes("building") && layer.type === "fill") {
+        try {
+          map.setPaintProperty(layer.id, "fill-color", isGta ? "#ffffff" : "#eceff3");
+          map.setPaintProperty(layer.id, "fill-outline-color", isGta ? "#cbd5e1" : "#cfd6df");
+          map.setPaintProperty(layer.id, "fill-opacity", 0.96);
+        } catch {
+          // Ignore style-specific property differences
+        }
       }
-      if (e.target.closest("[data-job-pin]")) return;
-      if (ROLE_MODE !== "client") return;
+      if (isGta && layer.id.toLowerCase().includes("poi") && layer.type === "symbol") {
+        try {
+          map.setLayoutProperty(layer.id, "visibility", "none");
+        } catch {
+          // Ignore non-toggleable layers
+        }
+      }
+    });
+  }
 
-      const rect = canvas.getBoundingClientRect();
-      const clickX = e.clientX - rect.left;
-      const clickY = e.clientY - rect.top;
-      const centerWorld = latLngToWorld(state.slippy.lat, state.slippy.lng, state.slippy.zoom);
-      const worldX = centerWorld.x - rect.width / 2 + clickX;
-      const worldY = centerWorld.y - rect.height / 2 + clickY;
-      const { lat, lng } = worldToLatLng(worldX, worldY, state.slippy.zoom);
-      setDraftPin(lat, lng);
+  function initMapLibreMap() {
+    state.engine = "maplibre";
+    const canvas = document.getElementById("tu-map-canvas");
+    if (!canvas || typeof window.maplibregl === "undefined") {
+      showToast("Map renderer failed to load. Please refresh the page.", true);
+      return;
+    }
+
+    state.mlmap = new window.maplibregl.Map({
+      container: canvas,
+      style: STYLE_CLEAN_URL,
+      center: [CENTER_LNG, CENTER_LAT],
+      zoom: DEFAULT_ZOOM,
+      minZoom: 11,
+      maxZoom: 19,
+      attributionControl: false,
+      pitch: 0,
     });
 
-    stage.addEventListener("dblclick", (e) => {
-      if (e.target.closest("[data-job-pin]")) return;
-      zoomSlippy(1, e.clientX, e.clientY);
+    state.mlmap.on("style.load", () => {
+      enhanceBuildingBlocksLayer();
     });
 
-    // Throttled, cursor-anchored wheel zoom so trackpads feel smooth like Google Maps
-    stage.addEventListener(
-      "wheel",
-      (e) => {
-        e.preventDefault();
-        const now = Date.now();
-        if (Math.abs(e.deltaY) < 6 || now - state.slippy.lastWheelTs < 180) return;
-        state.slippy.lastWheelTs = now;
-        zoomSlippy(e.deltaY < 0 ? 1 : -1, e.clientX, e.clientY);
-      },
-      { passive: false }
-    );
+    if (ROLE_MODE === "client") {
+      state.mlmap.on("click", (e) => {
+        if (e.originalEvent?.target?.closest?.("[data-job-pin]")) return;
+        setDraftPin(e.lngLat.lat, e.lngLat.lng);
+      });
+    }
 
-    window.addEventListener("resize", renderSlippyView);
     bindSharedMapButtons();
-    renderSlippyView();
+    renderPins();
+  }
+
+  function renderMapLibrePins() {
+    if (!state.mlmap || typeof window.maplibregl === "undefined") return;
+    state.mlmarkers.forEach((m) => m.remove());
+    state.mlmarkers.clear();
+
+    computePinDisplayCoords(state.jobs).forEach(({ job, lat, lng }) => {
+      const el = createPinElement(job, job.id === state.selectedJobId);
+      const marker = new window.maplibregl.Marker({ element: el, anchor: "bottom" })
+        .setLngLat([lng, lat])
+        .addTo(state.mlmap);
+      state.mlmarkers.set(job.id, marker);
+    });
+
+    if (state.mldraftMarker) {
+      state.mldraftMarker.remove();
+      state.mldraftMarker = null;
+    }
+    if (state.draftPin) {
+      state.mldraftMarker = new window.maplibregl.Marker({
+        element: createDraftPinElement(),
+        anchor: "bottom",
+      })
+        .setLngLat([state.draftPin.lng, state.draftPin.lat])
+        .addTo(state.mlmap);
+    }
   }
 
   /* =========================================================================
@@ -542,7 +343,7 @@
     state.engine = "google";
     const canvas = document.getElementById("tu-map-canvas");
     if (!canvas || !window.google?.maps) {
-      initSlippyTileMap();
+      initMapLibreMap();
       return;
     }
 
@@ -551,7 +352,7 @@
 
     state.gmap = new window.google.maps.Map(canvas, {
       center: { lat: CENTER_LAT, lng: CENTER_LNG },
-      zoom: DEFAULT_ZOOM,
+      zoom: Math.round(DEFAULT_ZOOM),
       styles: GOOGLE_CLEAN_STYLES,
       disableDefaultUI: true,
       clickableIcons: false,
@@ -617,11 +418,12 @@
     if (state.engine === "google" && state.gmap) {
       state.gmap.panTo({ lat, lng });
       if (state.gmap.getZoom() < targetZoom) state.gmap.setZoom(targetZoom);
-    } else if (state.engine === "slippy") {
-      state.slippy.lat = lat;
-      state.slippy.lng = lng;
-      state.slippy.zoom = Math.max(state.slippy.zoom, targetZoom);
-      renderSlippyView();
+    } else if (state.engine === "maplibre" && state.mlmap) {
+      state.mlmap.flyTo({
+        center: [lng, lat],
+        zoom: Math.max(state.mlmap.getZoom(), targetZoom),
+        duration: 450,
+      });
     }
   }
 
@@ -629,28 +431,25 @@
     document.getElementById("tu-zoom-in")?.addEventListener("click", () => {
       if (state.engine === "google" && state.gmap) {
         state.gmap.setZoom(state.gmap.getZoom() + 1);
-      } else {
-        zoomSlippy(1);
+      } else if (state.mlmap) {
+        state.mlmap.zoomIn({ duration: 220 });
       }
     });
 
     document.getElementById("tu-zoom-out")?.addEventListener("click", () => {
       if (state.engine === "google" && state.gmap) {
         state.gmap.setZoom(state.gmap.getZoom() - 1);
-      } else {
-        zoomSlippy(-1);
+      } else if (state.mlmap) {
+        state.mlmap.zoomOut({ duration: 220 });
       }
     });
 
     document.getElementById("tu-zoom-reset")?.addEventListener("click", () => {
       if (state.engine === "google" && state.gmap) {
         state.gmap.setCenter({ lat: CENTER_LAT, lng: CENTER_LNG });
-        state.gmap.setZoom(DEFAULT_ZOOM);
-      } else {
-        state.slippy.lat = CENTER_LAT;
-        state.slippy.lng = CENTER_LNG;
-        state.slippy.zoom = DEFAULT_ZOOM;
-        renderSlippyView();
+        state.gmap.setZoom(Math.round(DEFAULT_ZOOM));
+      } else if (state.mlmap) {
+        state.mlmap.flyTo({ center: [CENTER_LNG, CENTER_LAT], zoom: DEFAULT_ZOOM, duration: 450 });
       }
     });
 
@@ -669,7 +468,7 @@
             panToCoords(CENTER_LAT, CENTER_LNG, DEFAULT_ZOOM);
             return;
           }
-          panToCoords(latitude, longitude, 16);
+          panToCoords(latitude, longitude, 16.5);
           if (ROLE_MODE === "client") setDraftPin(latitude, longitude);
           showToast("Centered on your current Cebu City location.");
         },
@@ -690,9 +489,8 @@
 
       if (state.engine === "google" && state.gmap) {
         state.gmap.setOptions({ styles: isGta ? GOOGLE_GTA_STYLES : GOOGLE_CLEAN_STYLES });
-      } else {
-        state.slippy.tilesLayer?.classList.toggle("is-gta-mono", isGta);
-        state.slippy.tilesLayer?.classList.toggle("is-clean-google", !isGta);
+      } else if (state.mlmap) {
+        state.mlmap.setStyle(isGta ? STYLE_GTA_URL : STYLE_CLEAN_URL);
       }
     });
   }
@@ -701,7 +499,7 @@
     if (state.engine === "google") {
       renderGooglePins();
     } else {
-      renderSlippyView();
+      renderMapLibrePins();
     }
   }
 
@@ -1142,7 +940,6 @@
       });
     }
 
-    // Admin drawer tab switcher (Jobs / Providers / Clients)
     const adminTabs = document.querySelectorAll("[data-admin-tab]");
     const panels = {
       jobs: document.getElementById("tu-drawer-jobs-panel"),
@@ -1164,7 +961,6 @@
       });
     });
 
-    // Client Job Creation Modal Form
     const postForm = document.getElementById("tu-post-job-form");
     const brgySelect = document.getElementById("job_barangay");
     if (brgySelect) {
@@ -1230,10 +1026,10 @@
       script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GOOGLE_MAPS_KEY)}&callback=initToolUpGoogleMap`;
       script.async = true;
       script.defer = true;
-      script.onerror = () => initSlippyTileMap();
+      script.onerror = () => initMapLibreMap();
       document.head.appendChild(script);
     } else {
-      initSlippyTileMap();
+      initMapLibreMap();
     }
   });
 })();

@@ -654,11 +654,11 @@ a:hover {
 }
 
 .tu-slippy-tiles.is-clean-google {
-  filter: saturate(0.55) contrast(1.04) brightness(1.03);
+  filter: contrast(1.03) brightness(1.02);
 }
 
 .tu-slippy-tiles.is-gta-mono {
-  filter: grayscale(100%) contrast(1.22) brightness(1.05);
+  filter: grayscale(100%) contrast(1.16) brightness(1.03);
 }
 
 .tu-slippy-tile {
@@ -704,6 +704,11 @@ a:hover {
 .tu-map-pin-btn:hover,
 .tu-map-pin-btn.is-selected {
   z-index: 12;
+}
+
+.tu-ml-pin {
+  position: relative;
+  margin: 0;
 }
 
 .tu-map-pin-svg {

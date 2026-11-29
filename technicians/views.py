@@ -30,6 +30,13 @@ from config.constants import CEBU_CITY_BARANGAY_NAMES, CEBU_CITY_BARANGAY_SET, T
 from reviews.models import Review
 from services.models import ServiceCategory
 from technicians.models import TechnicianProfile, VerificationDocument
+from technicians.storage import (
+    SupabaseStorageError,
+    create_signed_download_url,
+    is_supabase_path,
+    is_supabase_storage_configured,
+    upload_verification_document,
+)
 
 
 class TechnicianPublicProfileView(TemplateView):
@@ -182,11 +189,24 @@ class TechnicianVerificationUploadView(TechnicianRequiredMixin, TemplateView):
             messages.error(request, "File exceeds the 5 MB maximum upload limit.")
             return self.get(request, *args, **kwargs)
 
+        stored_file = uploaded_file
+        if is_supabase_storage_configured():
+            try:
+                stored_file = upload_verification_document(
+                    uploaded_file,
+                    owner_prefix=f"providers/user_{request.user.pk}",
+                    doc_type=doc_type,
+                )
+            except SupabaseStorageError as exc:
+                messages.error(request, f"Could not store credential in private storage: {exc}")
+                return self.get(request, *args, **kwargs)
+
         VerificationDocument.objects.update_or_create(
             technician=profile,
             document_type=doc_type,
             defaults={
-                "file_path": uploaded_file,
+                "user": request.user,
+                "file_path": stored_file,
                 "status": VerificationDocument.Status.PENDING,
                 "rejection_reason": "",
             },
@@ -339,21 +359,34 @@ class VerificationDocumentPreviewView(LoginRequiredMixin, TemplateView):
 
     def get(self, request, *args, **kwargs):
         doc = self._get_authorized_document()
-        if request.GET.get("raw") == "1" and doc.file_path and doc.file_path.storage.exists(doc.file_path.name):
-            content_type, _ = mimetypes.guess_type(doc.file_path.name)
-            return FileResponse(
-                doc.file_path.open("rb"),
-                content_type=content_type or "application/octet-stream",
-            )
+        if request.GET.get("raw") == "1" and doc.file_path:
+            if is_supabase_path(doc.file_path.name):
+                signed_url = create_signed_download_url(doc.file_path.name)
+                if not signed_url:
+                    raise Http404("Signed credential preview URL is currently unavailable.")
+                return redirect(signed_url)
+            if doc.file_path.storage.exists(doc.file_path.name):
+                content_type, _ = mimetypes.guess_type(doc.file_path.name)
+                return FileResponse(
+                    doc.file_path.open("rb"),
+                    content_type=content_type or "application/octet-stream",
+                )
         return super().get(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs) -> dict:
         context = super().get_context_data(**kwargs)
         doc = self._get_authorized_document()
-        file_exists = bool(doc.file_path and doc.file_path.storage.exists(doc.file_path.name))
-        ext = "." + doc.file_path.name.rsplit(".", 1)[-1].lower() if doc.file_path and "." in doc.file_path.name else ""
+        path_name = doc.file_path.name if doc.file_path else ""
+        is_remote = is_supabase_path(path_name)
+        file_exists = (
+            is_supabase_storage_configured()
+            if is_remote
+            else bool(path_name and doc.file_path.storage.exists(path_name))
+        )
+        ext = "." + path_name.rsplit(".", 1)[-1].lower() if "." in path_name else ""
         context["doc"] = serialize_document(doc)
         context["file_exists"] = file_exists
+        context["storage_backend"] = "Supabase Private Storage" if is_remote else "Local Storage"
         context["is_image"] = ext in {".jpg", ".jpeg", ".png"}
         context["is_pdf"] = ext == ".pdf"
         return context
