@@ -18,7 +18,7 @@
   const TILE_SIZE = 256;
   const MIN_ZOOM = 11;
   const MAX_ZOOM = 19;
-  const DEFAULT_ZOOM = 15; // Shows real Cebu City building footprint blocks right away
+  const DEFAULT_ZOOM = 16; // Shows crisp real Cebu City building footprint blocks right away
 
   const state = {
     jobs: initialJobsEl ? JSON.parse(initialJobsEl.textContent) : [],
@@ -261,11 +261,8 @@
         let entry = tileCache.get(key);
         if (!entry) {
           const img = document.createElement("img");
-          const primaryUrl =
-            mode === "gta"
-              ? `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/${zoom}/${ty}/${wrappedX}`
-              : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${zoom}/${ty}/${wrappedX}`;
-          const fallbackUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${zoom}/${ty}/${wrappedX}`;
+          const primaryUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${zoom}/${ty}/${wrappedX}`;
+          const fallbackUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${zoom}/${ty}/${wrappedX}`;
 
           img.alt = "";
           img.draggable = false;
