@@ -17,8 +17,8 @@
 
   const TILE_SIZE = 256;
   const MIN_ZOOM = 11;
-  const MAX_ZOOM = 19;
-  const DEFAULT_ZOOM = 16; // Shows crisp real Cebu City building footprint blocks right away
+  const MAX_ZOOM = 18;
+  const DEFAULT_ZOOM = 15;
 
   const state = {
     jobs: initialJobsEl ? JSON.parse(initialJobsEl.textContent) : [],
@@ -206,10 +206,10 @@
   /* =========================================================================
      Real Building-Footprint Slippy Map Engine (OSM Standard + Tile Buffering)
      ========================================================================= */
-  function pruneStaleTiles(activeZoom, activeKeys) {
+  function pruneStaleTiles(activeZoom, activeMode, activeKeys) {
     const { tileCache } = state.slippy;
     for (const [key, entry] of tileCache.entries()) {
-      if (entry.zoom !== activeZoom || !activeKeys.has(key)) {
+      if (entry.zoom !== activeZoom || entry.mode !== activeMode || !activeKeys.has(key)) {
         entry.img.remove();
         tileCache.delete(key);
       }
@@ -261,29 +261,27 @@
         let entry = tileCache.get(key);
         if (!entry) {
           const img = document.createElement("img");
-          const primaryUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${zoom}/${ty}/${wrappedX}`;
-          const fallbackUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${zoom}/${ty}/${wrappedX}`;
-
+          img.src =
+            mode === "gta"
+              ? `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/${zoom}/${ty}/${wrappedX}`
+              : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${zoom}/${ty}/${wrappedX}`;
           img.alt = "";
           img.draggable = false;
           img.className = "tu-slippy-tile";
           img.style.zIndex = "2";
           entry = { img, zoom, mode, tx, ty, loaded: false };
-          pendingLoads += 1;
           img.addEventListener("load", () => {
             entry.loaded = true;
             img.classList.add("is-loaded");
           });
           img.addEventListener("error", () => {
-            if (!img.dataset.fallbackTried) {
-              img.dataset.fallbackTried = "1";
-              img.src = fallbackUrl;
-            }
+            entry.loaded = true;
           });
-          img.src = primaryUrl;
           if (img.complete && img.naturalWidth > 0) {
             entry.loaded = true;
             img.classList.add("is-loaded");
+          } else {
+            pendingLoads += 1;
           }
           tileCache.set(key, entry);
           tilesLayer.appendChild(img);
@@ -302,9 +300,9 @@
 
     window.clearTimeout(state.slippy.pruneTimer);
     if (pendingLoads === 0) {
-      pruneStaleTiles(zoom, activeKeys);
+      pruneStaleTiles(zoom, mode, activeKeys);
     } else {
-      state.slippy.pruneTimer = window.setTimeout(() => pruneStaleTiles(zoom, activeKeys), 480);
+      state.slippy.pruneTimer = window.setTimeout(() => pruneStaleTiles(zoom, mode, activeKeys), 480);
     }
 
     // Position Google-style Red Teardrop Pins + optional Client draft pin
@@ -525,7 +523,7 @@
     );
 
     window.addEventListener("resize", renderSlippyView);
-    if (window.ResizeObserver) {
+    if (typeof window.ResizeObserver === "function") {
       new window.ResizeObserver(() => renderSlippyView()).observe(canvas);
     }
     bindSharedMapButtons();
@@ -711,6 +709,7 @@
       } else {
         state.slippy.tilesLayer?.classList.toggle("is-gta-mono", isGta);
         state.slippy.tilesLayer?.classList.toggle("is-clean-google", !isGta);
+        if (isGta && state.slippy.zoom > 16) state.slippy.zoom = 16;
         renderSlippyView();
       }
     });
