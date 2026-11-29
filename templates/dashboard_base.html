@@ -1,71 +1,48 @@
 {% extends "base.html" %}
 
 {% block app_shell %}
-<div class="tu-shell">
-  <!-- Minimalist White Desktop Sidebar -->
-  <aside class="tu-sidebar d-none d-lg-flex p-3">
-    {% include "components/_sidebar.html" %}
-  </aside>
+  {% include "components/_navbar.html" %}
 
-  <!-- Minimalist White Mobile Offcanvas Sidebar -->
-  <div
-    class="offcanvas offcanvas-start bg-white d-lg-none"
-    tabindex="-1"
-    id="toolupMobileSidebar"
-    aria-labelledby="toolupMobileSidebarLabel"
-    style="width: 268px;"
-  >
-    <div class="offcanvas-header border-bottom py-3">
-      <div class="d-flex align-items-center gap-2" id="toolupMobileSidebarLabel">
-        <span class="tu-brand-mark"><i class="bi bi-tools"></i></span>
-        <span class="fw-bold text-dark">ToolUp</span>
-      </div>
-      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-    </div>
-    <div class="offcanvas-body d-flex flex-column p-3">
-      {% include "components/_sidebar.html" %}
-    </div>
-  </div>
-
-  <!-- Main Workspace -->
-  <div class="tu-shell-main">
-    <header class="tu-shell-topbar px-3 px-lg-4 py-2 d-flex align-items-center justify-content-between gap-3">
-      <div class="d-flex align-items-center gap-3">
-        <button
-          class="btn btn-sm text-white border border-light border-opacity-25 d-lg-none"
-          type="button"
-          data-bs-toggle="offcanvas"
-          data-bs-target="#toolupMobileSidebar"
-          aria-controls="toolupMobileSidebar"
-          aria-label="Open menu"
-        >
-          <i class="bi bi-list fs-5"></i>
-        </button>
+  <section class="tu-page-header bg-white border-bottom">
+    <div class="container py-3" style="max-width: 1180px;">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
         <div>
-          <div class="text-white text-opacity-75" style="font-size: 0.74rem; font-weight: 500;">
+          <div class="small text-muted fw-medium" style="font-size: 0.76rem;">
             {% block topbar_subtitle %}ToolUp Cebu City Workspace{% endblock %}
           </div>
-          <h1 class="h6 fw-bold text-white mb-0">{% block topbar_title %}Dashboard{% endblock %}</h1>
+          <h1 class="h5 fw-bold text-dark mb-0">{% block topbar_title %}Dashboard{% endblock %}</h1>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <a href="{% url 'cebu_map' %}" class="btn tu-btn-ghost btn-sm d-inline-flex align-items-center gap-1">
+            <i class="bi bi-geo-alt-fill text-danger"></i> Cebu Job Map
+          </a>
+          <a href="{% url 'directory' %}" class="btn btn-warning btn-sm d-inline-flex align-items-center gap-1">
+            <i class="bi bi-search"></i> Directory
+          </a>
         </div>
       </div>
+    </div>
+  </section>
 
-      <div class="d-flex align-items-center gap-2">
-        <a href="{% url 'directory' %}" class="btn btn-warning btn-sm d-none d-sm-inline-flex align-items-center gap-1">
-          <i class="bi bi-search"></i> Directory
-        </a>
-        <a href="{% url 'accounts:profile' %}" class="tu-header-chip text-decoration-none d-inline-flex align-items-center gap-2">
-          <span class="badge rounded-pill bg-white text-danger fw-semibold">{{ user.get_role_display }}</span>
-          <span class="d-none d-md-inline">{{ user.username }}</span>
-        </a>
-      </div>
-    </header>
+  <main class="container py-4 flex-grow-1" style="max-width: 1180px;">
+    {% include "components/_alerts.html" %}
+    {% block dashboard_content %}{% endblock %}
+  </main>
 
-    <main class="p-3 p-lg-4 flex-grow-1">
-      <div class="container-fluid px-0" style="max-width: 1180px;">
-        {% include "components/_alerts.html" %}
-        {% block dashboard_content %}{% endblock %}
+  <footer class="bg-white border-top py-4 mt-auto">
+    <div class="container" style="max-width: 1180px;">
+      <div class="d-flex flex-column flex-md-row align-items-center justify-content-between gap-2 text-muted small">
+        <div class="d-flex align-items-center gap-2">
+          <span class="tu-brand-mark" style="width: 24px; height: 24px; font-size: 0.75rem;">
+            <i class="bi bi-tools" aria-hidden="true"></i>
+          </span>
+          <span><strong class="text-dark">ToolUp</strong> &middot; Admin-Verified Service Providers across all 80 Cebu City barangays.</span>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+          <a href="{% url 'cebu_map' %}" class="text-decoration-none text-muted">Job Map</a>
+          <a href="{% url 'directory' %}" class="text-decoration-none text-muted">Directory</a>
+        </div>
       </div>
-    </main>
-  </div>
-</div>
+    </div>
+  </footer>
 {% endblock %}

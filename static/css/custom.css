@@ -104,6 +104,81 @@ a:hover {
   font-weight: 500;
 }
 
+/* Upper-Right Profile Dropdown Button & Menu */
+.tu-profile-trigger {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem 0.25rem 0.3rem;
+  font-size: 0.82rem;
+}
+
+.tu-profile-trigger:hover,
+.tu-profile-trigger:focus,
+.tu-profile-trigger.show {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #ffffff !important;
+}
+
+.tu-profile-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--tu-yellow);
+  color: var(--tu-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tu-profile-menu {
+  min-width: 245px;
+  background: #ffffff;
+  border: 1px solid var(--tu-border-soft);
+  border-radius: var(--tu-radius);
+  box-shadow: 0 14px 32px -8px rgba(9, 9, 11, 0.16);
+}
+
+.tu-profile-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--tu-radius-sm);
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--tu-ink);
+}
+
+.tu-profile-item i {
+  color: var(--tu-muted);
+  font-size: 0.95rem;
+}
+
+.tu-profile-item:hover,
+.tu-profile-item:focus {
+  background: var(--tu-red-soft);
+  color: var(--tu-red);
+}
+
+.tu-profile-item:hover i,
+.tu-profile-item:focus i {
+  color: var(--tu-red);
+}
+
+.tu-profile-logout {
+  color: var(--tu-red);
+}
+
+.tu-profile-logout i {
+  color: var(--tu-red);
+}
+
 /* Minimalist Button System (Red / Yellow / White) */
 .btn {
   border-radius: var(--tu-radius-sm);

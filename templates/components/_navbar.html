@@ -1,5 +1,6 @@
+{% with current_url=request.resolver_match.url_name %}
 <nav class="navbar navbar-expand-lg navbar-dark tu-navbar sticky-top">
-  <div class="container" style="max-width: 1160px;">
+  <div class="container" style="max-width: 1180px;">
     <a class="navbar-brand fw-bold text-white tu-brand" href="{% url 'home' %}">
       <span class="tu-brand-mark"><i class="bi bi-tools" aria-hidden="true"></i></span>
       <span>ToolUp</span>
@@ -20,66 +21,81 @@
 
     <div class="collapse navbar-collapse" id="toolupNavbar">
       <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-lg-1">
-        {% if not user.is_authenticated %}
+        {% if user.is_authenticated %}
+          {% if user.is_admin_role %}
+            <li class="nav-item">
+              <a class="nav-link {% if current_url == 'admin_dashboard' %}active{% endif %}" href="{% url 'accounts:admin_dashboard' %}">
+                <i class="bi bi-grid-1x2 me-1" aria-hidden="true"></i>Admin Console
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link d-inline-flex align-items-center gap-1 {% if current_url == 'admin_verification_queue' or current_url == 'document_preview' %}active{% endif %}" href="{% url 'admin_verification_queue' %}">
+                <i class="bi bi-patch-check" aria-hidden="true"></i>
+                <span>Verification Queue</span>
+                {% if sidebar_pending_verifications %}
+                  <span class="badge rounded-pill bg-warning text-dark">{{ sidebar_pending_verifications }}</span>
+                {% endif %}
+              </a>
+            </li>
+          {% elif user.is_technician %}
+            <li class="nav-item">
+              <a class="nav-link d-inline-flex align-items-center gap-1 {% if current_url == 'technician_dashboard' %}active{% endif %}" href="{% url 'accounts:technician_dashboard' %}">
+                <i class="bi bi-grid-1x2" aria-hidden="true"></i>
+                <span>Dashboard</span>
+                {% if sidebar_pending_bookings %}
+                  <span class="badge rounded-pill bg-warning text-dark">{{ sidebar_pending_bookings }}</span>
+                {% endif %}
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if current_url == 'technician_profile_edit' %}active{% endif %}" href="{% url 'technician_profile_edit' %}">
+                <i class="bi bi-sliders me-1" aria-hidden="true"></i>Service Options
+              </a>
+            </li>
+          {% else %}
+            <li class="nav-item">
+              <a class="nav-link d-inline-flex align-items-center gap-1 {% if current_url == 'client_dashboard' %}active{% endif %}" href="{% url 'accounts:client_dashboard' %}">
+                <i class="bi bi-grid-1x2" aria-hidden="true"></i>
+                <span>Dashboard</span>
+                {% if sidebar_pending_map_requests %}
+                  <span class="badge rounded-pill bg-warning text-dark">{{ sidebar_pending_map_requests }}</span>
+                {% endif %}
+              </a>
+            </li>
+          {% endif %}
+        {% else %}
           <li class="nav-item">
-            <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}">
+            <a class="nav-link {% if current_url == 'home' %}active{% endif %}" href="{% url 'home' %}">
               Overview
             </a>
           </li>
         {% endif %}
+
         <li class="nav-item">
-          <a class="nav-link {% if request.resolver_match.url_name == 'cebu_map' %}active{% endif %}" href="{% url 'cebu_map' %}">
+          <a class="nav-link {% if current_url == 'cebu_map' %}active{% endif %}" href="{% url 'cebu_map' %}">
             <i class="bi bi-map me-1" aria-hidden="true"></i>Job Map
           </a>
         </li>
         <li class="nav-item">
-          <a class="nav-link {% if request.resolver_match.url_name == 'directory' %}active{% endif %}" href="{% url 'directory' %}">
+          <a class="nav-link {% if current_url == 'directory' %}active{% endif %}" href="{% url 'directory' %}">
             Service Providers
           </a>
         </li>
-        {% if user.is_authenticated %}
-          <li class="nav-item">
-            <a class="nav-link" href="{% url 'accounts:dashboard' %}">
-              Dashboard
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="{% url 'accounts:profile' %}">
-              Profile
-            </a>
-          </li>
-        {% endif %}
       </ul>
 
-      <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
+      <div class="d-flex align-items-center gap-2 ms-auto">
         {% if user.is_authenticated %}
-          <li class="nav-item">
-            <a href="{% url 'accounts:profile' %}" class="tu-header-chip text-decoration-none d-inline-flex align-items-center gap-2">
-              <span class="badge rounded-pill bg-white text-danger fw-semibold">{{ user.get_role_display }}</span>
-              <span>{{ user.username }}</span>
-            </a>
-          </li>
-          <li class="nav-item">
-            <form method="post" action="{% url 'accounts:logout' %}" class="d-inline">
-              {% csrf_token %}
-              <button type="submit" class="btn btn-sm text-white border border-light border-opacity-50 px-3">
-                Logout
-              </button>
-            </form>
-          </li>
+          {% include "components/_profile_menu.html" %}
         {% else %}
-          <li class="nav-item">
-            <a class="btn btn-sm text-white border border-light border-opacity-50 px-3" href="{% url 'accounts:login' %}">
-              Sign In
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="btn btn-warning btn-sm px-3" href="{% url 'accounts:register' %}">
-              Get Started
-            </a>
-          </li>
+          <a class="btn btn-sm text-white border border-light border-opacity-50 px-3" href="{% url 'accounts:login' %}">
+            Sign In
+          </a>
+          <a class="btn btn-warning btn-sm px-3" href="{% url 'accounts:register' %}">
+            Get Started
+          </a>
         {% endif %}
-      </ul>
+      </div>
     </div>
   </div>
 </nav>
+{% endwith %}
