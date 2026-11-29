@@ -5,6 +5,14 @@ from django.contrib.staticfiles.views import serve as staticfiles_serve
 from django.urls import include, path, re_path
 
 from accounts.views import HomeView
+from bookings.map_views import (
+    CebuMapView,
+    MapJobCreateView,
+    MapJobRequestCreateView,
+    MapJobRequestDecisionView,
+    MapJobsApiView,
+    MapJobToggleLockView,
+)
 from bookings.views import BookingCreateView, BookingDetailView
 from reviews.views import ReviewCreateView
 from services.views import ServiceDirectoryView
@@ -18,6 +26,24 @@ from technicians.views import (
 
 urlpatterns = [
     path("", HomeView.as_view(), name="home"),
+    path("map/", CebuMapView.as_view(), name="cebu_map"),
+    path("map/api/jobs/", MapJobsApiView.as_view(), name="map_jobs_api"),
+    path("map/jobs/create/", MapJobCreateView.as_view(), name="map_job_create"),
+    path(
+        "map/jobs/<int:pk>/toggle-lock/",
+        MapJobToggleLockView.as_view(),
+        name="map_job_toggle_lock",
+    ),
+    path(
+        "map/jobs/<int:pk>/request/",
+        MapJobRequestCreateView.as_view(),
+        name="map_job_request",
+    ),
+    path(
+        "map/requests/<int:pk>/decision/",
+        MapJobRequestDecisionView.as_view(),
+        name="map_request_decision",
+    ),
     path("directory/", ServiceDirectoryView.as_view(), name="directory"),
     path(
         "technicians/<int:pk>/",

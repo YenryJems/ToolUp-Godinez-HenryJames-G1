@@ -1,0 +1,368 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Cebu City Job Map | ToolUp{% endblock %}
+
+{% block app_shell %}
+  {% include "components/_navbar.html" %}
+
+  <div
+    class="tu-map-workspace"
+    id="cebu-map-app"
+    data-role-mode="{{ role_mode }}"
+    data-jobs-api-url="{% url 'map_jobs_api' %}"
+    data-create-job-url="{% url 'map_job_create' %}"
+    data-google-maps-key="{{ google_maps_api_key }}"
+    data-center-lat="{{ cebu_center.lat }}"
+    data-center-lng="{{ cebu_center.lng }}"
+  >
+    <!-- LEFT 75% — Google Maps-Style Interactive Cebu City Map -->
+    <section class="tu-map-pane" aria-label="Interactive Cebu City Map">
+      <div id="tu-map-canvas" class="tu-map-canvas"></div>
+
+      <!-- Top-Left Floating Google Maps-Style Bar -->
+      <div class="tu-map-hud-top">
+        <div class="tu-map-pill-bar d-flex flex-wrap align-items-center gap-2">
+          <span class="tu-eyebrow mb-0">
+            <i class="bi bi-geo-alt-fill"></i>
+            <span>Cebu City Live Map</span>
+          </span>
+          <span class="small text-muted d-none d-md-inline" id="tu-map-mode-hint">
+            {% if role_mode == "client" %}
+              Click any street or building to pin a job
+            {% elif role_mode == "provider" %}
+              Select a red pin to inspect &amp; request work
+            {% elif role_mode == "admin" %}
+              Citywide jobs, service providers &amp; clients
+            {% else %}
+              Sign in to post or request Cebu City jobs
+            {% endif %}
+          </span>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          {% if role_mode == "client" %}
+            <button
+              type="button"
+              class="btn btn-warning btn-sm rounded-pill px-3 shadow-sm d-inline-flex align-items-center gap-1"
+              data-bs-toggle="modal"
+              data-bs-target="#postJobModal"
+              id="tu-open-post-job-btn"
+            >
+              <i class="bi bi-plus-lg"></i> Post Job on Map
+            </button>
+          {% elif role_mode == "guest" %}
+            <a href="{% url 'accounts:login' %}" class="btn btn-warning btn-sm rounded-pill px-3 shadow-sm">
+              Sign In to Post / Request
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Bottom-Right Google Maps-Style Floating Controls -->
+      <div class="tu-map-controls-br" aria-label="Map view controls">
+        <button
+          type="button"
+          class="tu-map-ctrl-pill"
+          id="tu-style-toggle"
+          title="Switch between Clean Google style and GTA6 Monochrome"
+        >
+          <i class="bi bi-layers"></i>
+          <span id="tu-style-toggle-label">GTA6 Mono</span>
+        </button>
+
+        <button
+          type="button"
+          class="tu-map-ctrl-btn"
+          id="tu-locate-me"
+          title="Use my current location"
+          aria-label="Use my current location"
+        >
+          <i class="bi bi-cursor-fill"></i>
+        </button>
+
+        <button
+          type="button"
+          class="tu-map-ctrl-btn"
+          id="tu-zoom-reset"
+          title="Recenter on Cebu City"
+          aria-label="Recenter on Cebu City"
+        >
+          <i class="bi bi-crosshair"></i>
+        </button>
+
+        <div class="tu-map-zoom-stack" role="group" aria-label="Map zoom controls">
+          <button type="button" class="tu-map-ctrl-btn" id="tu-zoom-in" title="Zoom in" aria-label="Zoom in">
+            <i class="bi bi-plus-lg"></i>
+          </button>
+          <div class="tu-map-zoom-divider"></div>
+          <button type="button" class="tu-map-ctrl-btn" id="tu-zoom-out" title="Zoom out" aria-label="Zoom out">
+            <i class="bi bi-dash-lg"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Subtle Map Attribution Badge -->
+      <div class="tu-map-attribution" id="tu-map-attribution">
+        Cebu City &middot; &copy; OpenStreetMap contributors
+      </div>
+
+      <!-- Floating Draft Pin Confirmation Bar (Client Click-to-Pin) -->
+      <div id="tu-pin-confirm-bar" class="tu-pin-confirm-bar d-none" role="region" aria-label="Confirm dropped pin"></div>
+
+      <!-- Floating Feedback Toast -->
+      <div id="tu-map-toast" class="tu-map-toast d-none" role="status" aria-live="polite"></div>
+
+      <!-- Bottom-Left Floating Job Inspector Card -->
+      <div id="tu-job-detail-sheet" class="tu-map-detail-sheet d-none" aria-live="polite"></div>
+    </section>
+
+    <!-- RIGHT 25% — Minimalist White Filter, Search & List Drawer -->
+    <aside class="tu-map-drawer" aria-label="Map filters and job listings">
+      <div class="tu-map-drawer-header">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <div>
+            <h1 class="h6 fw-bold mb-0">
+              {% if role_mode == "client" %}
+                My Registered Jobs
+              {% elif role_mode == "admin" %}
+                Cebu City Overview
+              {% else %}
+                Open Cebu City Jobs
+              {% endif %}
+            </h1>
+            <div class="small text-muted" id="tu-drawer-count">
+              {{ initial_jobs_count }} location{{ initial_jobs_count|pluralize }} pinned
+            </div>
+          </div>
+          <span class="badge bg-light text-dark border fw-medium">
+            {% if role_mode == "client" %}Client{% elif role_mode == "provider" %}Provider{% elif role_mode == "admin" %}Admin{% else %}Guest{% endif %}
+          </span>
+        </div>
+
+        {% if role_mode == "admin" %}
+          <div class="btn-group w-100 mb-2" role="tablist" aria-label="Admin drawer views">
+            <button type="button" class="btn btn-sm btn-dark" data-admin-tab="jobs">
+              Jobs (<span id="tu-admin-jobs-tab-count">{{ initial_jobs_count }}</span>)
+            </button>
+            <button type="button" class="btn btn-sm tu-btn-ghost" data-admin-tab="providers">
+              Providers ({{ admin_providers|length }})
+            </button>
+            <button type="button" class="btn btn-sm tu-btn-ghost" data-admin-tab="clients">
+              Clients ({{ admin_clients|length }})
+            </button>
+          </div>
+        {% endif %}
+
+        <!-- Search & Filter Controls -->
+        <form id="tu-map-filter-form" class="d-flex flex-column gap-2">
+          <div class="input-group input-group-sm tu-map-search-box">
+            <span class="input-group-text bg-white border-end-0 text-muted">
+              <i class="bi bi-search"></i>
+            </span>
+            <input
+              type="text"
+              name="q"
+              class="form-control border-start-0"
+              placeholder="Search Cebu City jobs, barangay, trade..."
+              aria-label="Search map jobs"
+            >
+          </div>
+
+          <div class="row g-2">
+            <div class="col-6">
+              <select name="category" class="form-select form-select-sm" aria-label="Filter by category">
+                <option value="">All Trades</option>
+                {% for cat in categories %}
+                  <option value="{{ cat.slug }}">{{ cat.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <select name="barangay" class="form-select form-select-sm" aria-label="Filter by barangay">
+                <option value="">All Barangays</option>
+                {% for brgy in barangays %}
+                  <option value="{{ brgy }}">Brgy. {{ brgy }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center justify-content-between gap-1">
+            <div class="d-flex gap-1">
+              <button type="button" class="tu-pill-btn py-1 px-2 active" data-lock-filter="">All</button>
+              <button type="button" class="tu-pill-btn py-1 px-2" data-lock-filter="unlocked">Unlocked</button>
+              <button type="button" class="tu-pill-btn py-1 px-2" data-lock-filter="locked">Locked</button>
+            </div>
+            <input type="hidden" name="lock_state" value="">
+            <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 small" id="tu-filter-reset">
+              Reset
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Scrollable Jobs List -->
+      <div class="tu-map-drawer-body" id="tu-drawer-jobs-panel">
+        <div id="tu-drawer-jobs-list" class="d-flex flex-column gap-2"></div>
+      </div>
+
+      {% if role_mode == "admin" %}
+        <!-- Admin Providers List Panel -->
+        <div class="tu-map-drawer-body d-none" id="tu-drawer-providers-panel">
+          <div class="d-flex flex-column gap-2">
+            {% for p in admin_providers %}
+              <a href="{{ p.profile_url }}" class="tu-drawer-card text-decoration-none">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <div class="fw-semibold text-dark small">{{ p.name }}</div>
+                  {% if p.is_verified %}
+                    <span class="tu-status tu-status-approved">Verified</span>
+                  {% else %}
+                    <span class="tu-status tu-status-pending">Pending</span>
+                  {% endif %}
+                </div>
+                <div class="small text-muted mt-1">{{ p.category }} &middot; Brgy. {{ p.barangay }}</div>
+              </a>
+            {% empty %}
+              <div class="small text-muted text-center py-4">No service providers registered yet.</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Admin Clients List Panel -->
+        <div class="tu-map-drawer-body d-none" id="tu-drawer-clients-panel">
+          <div class="d-flex flex-column gap-2">
+            {% for c in admin_clients %}
+              <div class="tu-drawer-card">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <div class="fw-semibold text-dark small">{{ c.name }}</div>
+                  {% if c.is_verified %}
+                    <span class="tu-status tu-status-approved">Verified</span>
+                  {% else %}
+                    <span class="tu-status tu-status-pending">Unverified</span>
+                  {% endif %}
+                </div>
+                <div class="small text-muted mt-1">
+                  @{{ c.username }} &middot; Brgy. {{ c.barangay }} &middot; {{ c.job_count }} job{{ c.job_count|pluralize }}
+                </div>
+              </div>
+            {% empty %}
+              <div class="small text-muted text-center py-4">No clients registered yet.</div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </aside>
+  </div>
+
+  {% if role_mode == "client" %}
+  <!-- Client Post Job Modal -->
+  <div class="modal fade" id="postJobModal" tabindex="-1" aria-labelledby="postJobModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg" style="border-radius: var(--tu-radius-lg);">
+        <div class="modal-header border-bottom py-3">
+          <div>
+            <h2 class="modal-title h6 fw-bold mb-0" id="postJobModalLabel">Register Needed Work on Cebu Map</h2>
+            <div class="small text-muted">Pin your location so verified Service Providers can request this job.</div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="tu-post-job-form" method="post" action="{% url 'map_job_create' %}">
+          {% csrf_token %}
+          <div class="modal-body">
+            <div id="tu-post-job-error" class="alert alert-danger py-2 px-3 small d-none"></div>
+
+            <div class="mb-3">
+              <label for="job_title" class="form-label small fw-medium mb-1">Job Title <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                id="job_title"
+                name="title"
+                class="form-control"
+                placeholder="e.g., Main Pipe Leak Repair & Valve Check"
+                required
+              >
+            </div>
+
+            <div class="row g-2 mb-3">
+              <div class="col-7">
+                <label for="job_category" class="form-label small fw-medium mb-1">Category <span class="text-danger">*</span></label>
+                <select id="job_category" name="category" class="form-select" required>
+                  {% for cat in categories %}
+                    <option value="{{ cat.slug }}">{{ cat.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-5">
+                <label for="job_workforce" class="form-label small fw-medium mb-1">Workforce Needed <span class="text-danger">*</span></label>
+                <input
+                  type="number"
+                  id="job_workforce"
+                  name="workforce_needed"
+                  class="form-control"
+                  min="1"
+                  max="50"
+                  value="1"
+                  required
+                >
+              </div>
+            </div>
+
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label for="job_barangay" class="form-label small fw-medium mb-1">Cebu City Barangay <span class="text-danger">*</span></label>
+                <select id="job_barangay" name="barangay" class="form-select" required>
+                  {% for brgy in barangays %}
+                    <option value="{{ brgy }}" {% if brgy == "Lahug" %}selected{% endif %}>Brgy. {{ brgy }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-medium mb-1">Pinned Coordinates</label>
+                <div class="form-control bg-light text-muted small" id="job_coords_display">10.3304, 123.8989</div>
+                <input type="hidden" id="job_latitude" name="latitude" value="10.330400">
+                <input type="hidden" id="job_longitude" name="longitude" value="123.898900">
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="job_address" class="form-label small fw-medium mb-1">Street Address / Landmark <span class="text-danger">*</span></label>
+              <input
+                type="text"
+                id="job_address"
+                name="address"
+                class="form-control"
+                placeholder="e.g., 14 Salinas Drive, near JY Square"
+                required
+              >
+            </div>
+
+            <div class="mb-1">
+              <label for="job_description" class="form-label small fw-medium mb-1">Work Description <span class="text-danger">*</span></label>
+              <textarea
+                id="job_description"
+                name="description"
+                rows="3"
+                class="form-control"
+                placeholder="Describe the scope of work, materials, and preferred schedule..."
+                required
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="modal-footer border-top">
+            <button type="button" class="btn tu-btn-ghost btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-warning btn-sm px-3" id="tu-post-job-submit">
+              <i class="bi bi-geo-alt-fill me-1"></i>Register Job Pin
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <script id="tu-initial-jobs" type="application/json">{{ initial_jobs_json|safe }}</script>
+  <script id="tu-barangay-coords" type="application/json">{{ barangay_coords_json|safe }}</script>
+  <script src="{% static 'js/cebu_map.js' %}?v=map4"></script>
+{% endblock %}

@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from accounts.models import CustomUser
 from accounts.ui_data import ensure_default_categories
-from bookings.models import Booking
+from bookings.models import Booking, JobPost, JobRequest
 from reviews.models import Review
 from technicians.models import TechnicianProfile, VerificationDocument
 
@@ -44,6 +44,9 @@ TEST_ACCOUNTS = (
         "last_name": "Dela Cruz",
         "role": CustomUser.Role.CLIENT,
         "contact_number": "0917-300-0003",
+        "barangay": "Lahug",
+        "bio": "Cebu City homeowner managing residential plumbing, electrical, and home-office upgrades.",
+        "is_verified": True,
         "is_staff": False,
         "is_superuser": False,
         "is_active": True,
@@ -301,5 +304,112 @@ class Command(BaseCommand):
             self.stdout.write(
                 self.style.SUCCESS(
                     f"Seeded sample bookings (#{pending_booking.pk}, #{accepted_booking.pk}, #{completed_unreviewed.pk}, #{completed_reviewed.pk}) and review."
+                )
+            )
+
+        # Client verification docs so Service Providers can inspect verified client credentials on the map
+        for doc_type, filename in (
+            (VerificationDocument.DocumentType.GOVERNMENT_ID, "verification_docs/gov_id_client_demo.png"),
+            (VerificationDocument.DocumentType.BARANGAY_CLEARANCE, "verification_docs/brgy_lahug_client_demo.jpg"),
+        ):
+            VerificationDocument.objects.update_or_create(
+                user=client_user,
+                technician=None,
+                document_type=doc_type,
+                defaults={
+                    "file_path": filename,
+                    "status": VerificationDocument.Status.APPROVED,
+                    "rejection_reason": "",
+                },
+            )
+
+        # Sample Cebu City map JobPosts and JobRequests (idempotent)
+        if not JobPost.objects.filter(client=client_user).exists():
+            lahug_job = JobPost.objects.create(
+                client=client_user,
+                category=categories["plumbing"],
+                title="Main Water Line Pressure Valve Replacement",
+                description="Need a licensed plumber to replace a corroded main pressure valve and inspect under-sink supply lines in a 2-storey home near IT Park.",
+                workforce_needed=1,
+                barangay="Lahug",
+                address="14 Salinas Drive, near JY Square, Brgy. Lahug",
+                latitude=Decimal("10.330400"),
+                longitude=Decimal("123.898900"),
+                is_locked=False,
+                status=JobPost.Status.OPEN,
+            )
+            banilad_job = JobPost.objects.create(
+                client=client_user,
+                category=categories["electrical"],
+                title="Breaker Panel Upgrade & Aircon Dedicated Outlets",
+                description="Upgrading a residential distribution panel and installing two 20A dedicated aircon lines. Looking for a 2-person electrical team.",
+                workforce_needed=2,
+                barangay="Banilad",
+                address="Maria Luisa Road Entrance, Brgy. Banilad",
+                latitude=Decimal("10.345200"),
+                longitude=Decimal("123.914500"),
+                is_locked=False,
+                status=JobPost.Status.OPEN,
+            )
+            guadalupe_job = JobPost.objects.create(
+                client=client_user,
+                category=categories["it-troubleshooting"],
+                title="3-Floor Home Mesh Wi-Fi & LAN Cabling",
+                description="Configure fiber router bridge mode, mount 3 mesh access points, and crimp Cat6 wall ports for a home office.",
+                workforce_needed=1,
+                barangay="Guadalupe",
+                address="88 V. Rama Ave., Brgy. Guadalupe",
+                latitude=Decimal("10.321900"),
+                longitude=Decimal("123.880300"),
+                is_locked=False,
+                status=JobPost.Status.OPEN,
+            )
+            mabolo_job = JobPost.objects.create(
+                client=client_user,
+                category=categories["plumbing"],
+                title="Commercial Kitchen Grease Trap & Drain Clearing",
+                description="Full line snaking and grease trap servicing for a small neighborhood cafe before weekend opening.",
+                workforce_needed=3,
+                barangay="Mabolo",
+                address="F. Cabahug St., Brgy. Mabolo",
+                latitude=Decimal("10.319800"),
+                longitude=Decimal("123.913500"),
+                is_locked=False,
+                status=JobPost.Status.OPEN,
+            )
+            JobPost.objects.create(
+                client=client_user,
+                category=categories["electrical"],
+                title="Kitchen Pendant Lighting Rewiring (On Hold)",
+                description="Temporarily locked while awaiting fixture delivery from supplier.",
+                workforce_needed=1,
+                barangay="Capitol Site",
+                address="Don Jose Avila St., Brgy. Capitol Site",
+                latitude=Decimal("10.316800"),
+                longitude=Decimal("123.890200"),
+                is_locked=True,
+                status=JobPost.Status.OPEN,
+            )
+
+            # Seed sample incoming provider requests for Client Approve/Disapprove demo
+            JobRequest.objects.get_or_create(
+                job=lahug_job,
+                provider=extra_profiles["tech_dante"].user,
+                defaults={
+                    "message": "Licensed plumber based in Talamban — I have replacement brass valves and pressure gauges ready today.",
+                    "status": JobRequest.Status.PENDING,
+                },
+            )
+            JobRequest.objects.get_or_create(
+                job=banilad_job,
+                provider=extra_profiles["tech_ramon"].user,
+                defaults={
+                    "message": "Master electrician in Mabolo with 2-person crew available for panel and 20A line upgrades.",
+                    "status": JobRequest.Status.PENDING,
+                },
+            )
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f"Seeded 5 Cebu City map jobs (including #{lahug_job.pk}, #{banilad_job.pk}, #{guadalupe_job.pk}, #{mabolo_job.pk}) and 2 sample requests."
                 )
             )

@@ -95,3 +95,57 @@ TIME_SLOTS: tuple[tuple[str, str], ...] = (
     ("13:00-15:00", "01:00 PM - 03:00 PM"),
     ("15:00-17:00", "03:00 PM - 05:00 PM"),
 )
+
+CEBU_CITY_CENTER: tuple[float, float] = (10.3157, 123.8854)
+
+CEBU_BARANGAY_COORDS: dict[str, tuple[float, float]] = {
+    "Apas": (10.3408, 123.9041),
+    "Banilad": (10.3452, 123.9145),
+    "Basak Pardo": (10.2896, 123.8618),
+    "Basak San Nicolas": (10.2943, 123.8732),
+    "Bulacao": (10.2738, 123.8547),
+    "Busay": (10.3694, 123.8781),
+    "Calamba": (10.3046, 123.8861),
+    "Capitol Site": (10.3168, 123.8902),
+    "Carreta": (10.3087, 123.9102),
+    "Cogon Pardo": (10.2841, 123.8588),
+    "Cogon Ramos": (10.3095, 123.8962),
+    "Day-as": (10.3025, 123.9001),
+    "Duljo Fatima": (10.2921, 123.8837),
+    "Ermita": (10.2928, 123.8986),
+    "Guadalupe": (10.3219, 123.8803),
+    "Hipodromo": (10.3132, 123.9078),
+    "Inayawan": (10.2772, 123.8576),
+    "Kalunasan": (10.3316, 123.8789),
+    "Kamputhaw": (10.3176, 123.8984),
+    "Kasambagan": (10.3274, 123.9096),
+    "Labangon": (10.3017, 123.8804),
+    "Lahug": (10.3304, 123.8989),
+    "Lorega San Miguel": (10.3054, 123.9036),
+    "Luz": (10.3238, 123.9072),
+    "Mabolo": (10.3198, 123.9135),
+    "Mambaling": (10.2898, 123.8783),
+    "Pardo": (10.2825, 123.8579),
+    "Pari-an": (10.2981, 123.9022),
+    "Pasil": (10.2907, 123.8926),
+    "Poblacion Pardo": (10.2827, 123.8581),
+    "Punta Princesa": (10.2966, 123.8749),
+    "Quiot": (10.2899, 123.8682),
+    "Sambag I": (10.3042, 123.8921),
+    "Sambag II": (10.3077, 123.8906),
+    "San Antonio": (10.3009, 123.8998),
+    "San Nicolas Proper": (10.2948, 123.8931),
+    "San Roque": (10.2946, 123.9044),
+    "Santa Cruz": (10.3072, 123.8951),
+    "Santo Nino": (10.2934, 123.9016),
+    "Talamban": (10.3712, 123.9182),
+    "Tejero": (10.3033, 123.9087),
+    "Tinago": (10.3001, 123.9061),
+    "Tisa": (10.2994, 123.8726),
+    "Zapatera": (10.3046, 123.9012),
+}
+
+
+def get_barangay_coords(barangay: str) -> tuple[float, float]:
+    """Return approximate latitude/longitude for a Cebu City barangay."""
+    return CEBU_BARANGAY_COORDS.get(barangay, CEBU_CITY_CENTER)

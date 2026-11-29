@@ -21,9 +21,12 @@
           <div class="small text-muted">Submit all 3 credentials to unlock directory visibility.</div>
         {% endif %}
       </div>
-      <div class="mt-3 d-flex flex-wrap gap-2">
-        <a href="{% url 'technician_detail' tech_profile.id %}" class="small fw-medium text-decoration-none">
-          {% if tech_profile.is_verified %}View public listing{% else %}Preview profile{% endif %} &rarr;
+      <div class="mt-3 d-flex flex-wrap gap-3">
+        <a href="{% url 'cebu_map' %}" class="small fw-semibold text-decoration-none">
+          Browse Cebu job map &rarr;
+        </a>
+        <a href="{% url 'technician_detail' tech_profile.id %}" class="small fw-medium text-muted text-decoration-none">
+          {% if tech_profile.is_verified %}Public listing{% else %}Preview profile{% endif %}
         </a>
       </div>
     </div>

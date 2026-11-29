@@ -197,3 +197,195 @@ class MapJobBoardAndMutualRatingModelTests(TestCase):
                 rating=4,
                 comment="Duplicate direction review",
             )
+
+
+class CebuMapViewsAndWorkflowTests(TestCase):
+    """End-to-end tests for the 75|25 Cebu City map views, API filtering, and role workflows."""
+
+    def setUp(self) -> None:
+        self.plumbing = ServiceCategory.objects.create(
+            name="Plumbing",
+            slug="plumbing",
+            icon="bi-droplet-fill",
+            description="Pipe leaks and drains",
+        )
+        self.electrical = ServiceCategory.objects.create(
+            name="Electrical",
+            slug="electrical",
+            icon="bi-lightning-charge-fill",
+            description="Circuit breakers and wiring",
+        )
+        self.client_user = CustomUser.objects.create_user(
+            username="cebu_client",
+            email="cebu.client@example.com",
+            password="StrongPassword123!",
+            first_name="Clara",
+            last_name="Santos",
+            role=CustomUser.Role.CLIENT,
+            barangay="Lahug",
+            is_verified=True,
+        )
+        self.other_client = CustomUser.objects.create_user(
+            username="cebu_other_client",
+            email="cebu.other@example.com",
+            password="StrongPassword123!",
+            first_name="Nino",
+            last_name="Tan",
+            role=CustomUser.Role.CLIENT,
+            barangay="Banilad",
+        )
+        self.provider_user = CustomUser.objects.create_user(
+            username="cebu_provider",
+            email="cebu.provider@example.com",
+            password="StrongPassword123!",
+            first_name="Mateo",
+            last_name="Reyes",
+            role=CustomUser.Role.TECHNICIAN,
+            barangay="Lahug",
+            is_verified=True,
+        )
+        self.provider_profile = TechnicianProfile.objects.create(
+            user=self.provider_user,
+            category=self.plumbing,
+            barangay="Lahug",
+            bio="Licensed plumber",
+            hourly_rate=Decimal("450.00"),
+            is_verified=True,
+            is_accepting_bookings=True,
+        )
+        self.admin_user = CustomUser.objects.create_user(
+            username="cebu_admin",
+            email="cebu.admin@example.com",
+            password="StrongPassword123!",
+            first_name="Ada",
+            last_name="Admin",
+            role=CustomUser.Role.ADMIN,
+        )
+        VerificationDocument.objects.create(
+            user=self.client_user,
+            technician=None,
+            document_type=VerificationDocument.DocumentType.GOVERNMENT_ID,
+            file_path="verification_docs/clara_id.png",
+            status=VerificationDocument.Status.APPROVED,
+        )
+
+    def test_map_page_and_role_workflows_end_to_end(self) -> None:
+        map_url = reverse("cebu_map")
+        create_url = reverse("map_job_create")
+        api_url = reverse("map_jobs_api")
+
+        # Guest can load map in read-only mode
+        guest_resp = self.client.get(map_url)
+        self.assertEqual(guest_resp.status_code, 200)
+        self.assertContains(guest_resp, "Cebu City Live Map")
+
+        # Provider cannot post a client job (403)
+        self.client.force_login(self.provider_user)
+        self.assertEqual(self.client.post(create_url, {"title": "Unauthorized"}).status_code, 403)
+
+        # Client posts a new job pin via AJAX
+        self.client.force_login(self.client_user)
+        client_map = self.client.get(map_url)
+        self.assertEqual(client_map.status_code, 200)
+        self.assertContains(client_map, "Post Job on Map")
+
+        bad_resp = self.client.post(
+            create_url,
+            {"title": "ab", "category": "plumbing", "barangay": "Lahug"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(bad_resp.status_code, 400)
+
+        create_resp = self.client.post(
+            create_url,
+            {
+                "title": "Urgent Kitchen Pipe Leak",
+                "description": "Under-sink elbow pipe leaking badly.",
+                "category": "plumbing",
+                "workforce_needed": "2",
+                "barangay": "Lahug",
+                "address": "14 Salinas Drive, near IT Park",
+                "latitude": "10.330400",
+                "longitude": "123.898900",
+            },
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(create_resp.status_code, 201)
+        job_id = create_resp.json()["job"]["id"]
+
+        # Unrelated client cannot lock or unlock another client's job (403)
+        lock_url = reverse("map_job_toggle_lock", args=[job_id])
+        self.client.force_login(self.other_client)
+        self.assertEqual(self.client.post(lock_url).status_code, 403)
+
+        # Owning client locks the job
+        self.client.force_login(self.client_user)
+        lock_resp = self.client.post(lock_url, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertEqual(lock_resp.status_code, 200)
+        self.assertTrue(lock_resp.json()["job"]["is_locked"])
+
+        # Service Provider sees the job and client docs, but cannot request while locked
+        self.client.force_login(self.provider_user)
+        api_locked = self.client.get(api_url, {"lock_state": "locked", "q": "Kitchen"})
+        self.assertEqual(api_locked.status_code, 200)
+        jobs_payload = api_locked.json()["jobs"]
+        self.assertEqual(len(jobs_payload), 1)
+        self.assertIn("Government ID", jobs_payload[0]["client"]["verified_docs"])
+
+        req_url = reverse("map_job_request", args=[job_id])
+        blocked_req = self.client.post(
+            req_url,
+            {"message": "Ready now"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(blocked_req.status_code, 400)
+
+        # Owning client unlocks the job
+        self.client.force_login(self.client_user)
+        unlock_resp = self.client.post(lock_url, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertFalse(unlock_resp.json()["job"]["is_locked"])
+
+        # Service Provider requests the unlocked job, and duplicate request is blocked
+        self.client.force_login(self.provider_user)
+        req_resp = self.client.post(
+            req_url,
+            {"message": "Bringing 2-person plumbing crew"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(req_resp.status_code, 201)
+        self.assertEqual(req_resp.json()["job"]["my_request"]["status"], "PENDING")
+
+        dup_req = self.client.post(
+            req_url,
+            {"message": "Second attempt"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(dup_req.status_code, 400)
+
+        job_request = JobRequest.objects.get(job_id=job_id, provider=self.provider_user)
+        decision_url = reverse("map_request_decision", args=[job_request.pk])
+
+        # Unrelated client cannot approve/disapprove (403)
+        self.client.force_login(self.other_client)
+        self.assertEqual(
+            self.client.post(decision_url, {"decision": "approve"}).status_code, 403
+        )
+
+        # Owning client approves the Service Provider's request
+        self.client.force_login(self.client_user)
+        approve_resp = self.client.post(
+            decision_url,
+            {"decision": "approve"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(approve_resp.status_code, 200)
+        job_request.refresh_from_db()
+        self.assertEqual(job_request.status, JobRequest.Status.APPROVED)
+
+        # Admin sees the map along with Providers and Clients drawer tabs
+        self.client.force_login(self.admin_user)
+        admin_map = self.client.get(map_url)
+        self.assertEqual(admin_map.status_code, 200)
+        self.assertContains(admin_map, "Cebu City Overview")
+        self.assertContains(admin_map, "Mateo Reyes")
+        self.assertContains(admin_map, "Clara Santos")
