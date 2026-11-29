@@ -7,13 +7,16 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
+from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.views.generic import TemplateView
 
 from accounts.mixins import AdminRequiredMixin, TechnicianRequiredMixin
+from accounts.models import CustomUser
 from accounts.ui_data import (
+    build_client_readiness_list,
     build_readiness_list,
     ensure_default_categories,
     ensure_technician_profile,
@@ -52,7 +55,14 @@ class TechnicianPublicProfileView(TemplateView):
             raise Http404("Verified service provider profile not found.")
 
         taken = get_taken_slots(profile, timezone.localdate())
-        reviews = Review.objects.select_related("client").filter(technician=profile)
+        reviews = (
+            Review.objects.select_related("client", "reviewer")
+            .filter(
+                Q(technician=profile)
+                | Q(reviewee=profile.user, direction=Review.Direction.CLIENT_TO_PROVIDER)
+            )
+            .distinct()
+        )
         approved_labels = [
             doc.get_document_type_display()
             for doc in profile.verification_documents.filter(
@@ -212,6 +222,7 @@ class AdminVerificationQueueView(AdminRequiredMixin, TemplateView):
             "REJECTED": base_qs.filter(status=VerificationDocument.Status.REJECTED).count(),
         }
         context["readiness_list"] = build_readiness_list()
+        context["client_readiness_list"] = build_client_readiness_list()
         return context
 
     def post(self, request, *args, **kwargs):
@@ -222,8 +233,9 @@ class AdminVerificationQueueView(AdminRequiredMixin, TemplateView):
             doc.status = VerificationDocument.Status.APPROVED
             doc.rejection_reason = ""
             doc.save(update_fields=["status", "rejection_reason"])
+            owner_label = doc.technician or doc.user
             messages.success(
-                request, f"Approved {doc.get_document_type_display()} for {doc.technician}."
+                request, f"Approved {doc.get_document_type_display()} for {owner_label}."
             )
 
         elif action == "reject_doc":
@@ -250,12 +262,57 @@ class AdminVerificationQueueView(AdminRequiredMixin, TemplateView):
             if not required_types.issubset(approved_types):
                 messages.error(
                     request,
-                    "All three required documents must be APPROVED before verifying this technician.",
+                    "All three required documents must be APPROVED before verifying this service provider.",
                 )
                 return redirect("admin_verification_queue")
             tech.is_verified = True
             tech.save(update_fields=["is_verified"])
+            if not tech.user.is_verified:
+                tech.user.is_verified = True
+                tech.user.save(update_fields=["is_verified"])
             messages.success(request, f"{tech} is now verified and listed in the directory.")
+
+        elif action == "verify_client":
+            client_user = get_object_or_404(
+                CustomUser,
+                pk=request.POST.get("client_id"),
+                role=CustomUser.Role.CLIENT,
+            )
+            approved_types = set(
+                VerificationDocument.objects.filter(
+                    user=client_user,
+                    status=VerificationDocument.Status.APPROVED,
+                ).values_list("document_type", flat=True)
+            )
+            required_client_types = {
+                VerificationDocument.DocumentType.GOVERNMENT_ID,
+                VerificationDocument.DocumentType.BARANGAY_CLEARANCE,
+            }
+            if not required_client_types.issubset(approved_types):
+                messages.error(
+                    request,
+                    "Both Government ID and Barangay Clearance must be APPROVED before verifying this client.",
+                )
+                return redirect("admin_verification_queue")
+            client_user.is_verified = True
+            client_user.save(update_fields=["is_verified"])
+            messages.success(
+                request,
+                f"Client '{client_user.get_full_name() or client_user.username}' is now Admin Verified.",
+            )
+
+        elif action == "revoke_client":
+            client_user = get_object_or_404(
+                CustomUser,
+                pk=request.POST.get("client_id"),
+                role=CustomUser.Role.CLIENT,
+            )
+            client_user.is_verified = False
+            client_user.save(update_fields=["is_verified"])
+            messages.info(
+                request,
+                f"Verification badge revoked for client '{client_user.get_full_name() or client_user.username}'.",
+            )
 
         else:
             messages.error(request, "Unsupported verification queue action.")

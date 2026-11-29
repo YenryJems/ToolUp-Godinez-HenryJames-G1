@@ -5,6 +5,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.db.models import Avg, Count, Q
@@ -26,6 +27,7 @@ from config.constants import (
     CEBU_CITY_CENTER,
     get_barangay_coords,
 )
+from reviews.models import Review
 from services.models import ServiceCategory
 from technicians.models import TechnicianProfile, VerificationDocument
 
@@ -70,13 +72,20 @@ def _serialize_job_request(req: JobRequest) -> dict:
     is_verified = provider.is_verified
 
     if tech_profile is not None:
-        agg = tech_profile.technician_reviews.aggregate(avg=Avg("rating"), total=Count("id"))
+        agg = Review.objects.filter(
+            Q(technician=tech_profile)
+            | Q(reviewee=provider, direction=Review.Direction.CLIENT_TO_PROVIDER)
+        ).aggregate(avg=Avg("rating"), total=Count("id", distinct=True))
         avg_rating = float(agg["avg"] or 0.0)
         review_count = agg["total"] or 0
         category_name = tech_profile.category.name
         barangay = tech_profile.barangay
         profile_url = reverse("technician_detail", args=[tech_profile.pk])
         is_verified = is_verified or tech_profile.is_verified
+
+    has_client_review = Review.objects.filter(
+        job_request=req, direction=Review.Direction.CLIENT_TO_PROVIDER
+    ).exists()
 
     return {
         "id": req.pk,
@@ -94,6 +103,9 @@ def _serialize_job_request(req: JobRequest) -> dict:
         "status": req.status,
         "created_at": timezone.localtime(req.created_at).strftime("%b %d, %Y %I:%M %p"),
         "decision_url": reverse("map_request_decision", args=[req.pk]),
+        "complete_url": reverse("map_request_complete", args=[req.pk]),
+        "review_url": reverse("job_request_review", args=[req.pk]),
+        "has_client_review": has_client_review,
     }
 
 
@@ -103,19 +115,31 @@ def serialize_job_post(job: JobPost, viewer) -> dict:
     client_user = job.client
     client_name = client_user.get_full_name().strip() or client_user.username
     client_docs = _user_approved_doc_labels(client_user)
+    client_agg = Review.objects.filter(
+        reviewee=client_user,
+        direction=Review.Direction.PROVIDER_TO_CLIENT,
+    ).aggregate(avg=Avg("rating"), total=Count("id"))
 
     all_requests = list(job.requests.all())
-    approved_count = sum(1 for r in all_requests if r.status == JobRequest.Status.APPROVED)
+    approved_count = sum(
+        1 for r in all_requests if r.status in {JobRequest.Status.APPROVED, JobRequest.Status.COMPLETED}
+    )
     pending_count = sum(1 for r in all_requests if r.status == JobRequest.Status.PENDING)
 
     my_request = None
     if role_mode == "provider":
         for req in all_requests:
             if req.provider_id == viewer.pk:
+                has_provider_review = Review.objects.filter(
+                    job_request=req, direction=Review.Direction.PROVIDER_TO_CLIENT
+                ).exists()
                 my_request = {
                     "id": req.pk,
                     "status": req.status,
                     "message": req.message,
+                    "complete_url": reverse("map_request_complete", args=[req.pk]),
+                    "review_url": reverse("job_request_review", args=[req.pk]),
+                    "has_provider_review": has_provider_review,
                 }
                 break
 
@@ -147,6 +171,9 @@ def serialize_job_post(job: JobPost, viewer) -> dict:
             "barangay": client_user.barangay or job.barangay,
             "contact": client_user.contact_number or "Verified via ToolUp",
             "is_verified": client_user.is_verified,
+            "avg_rating": f"{float(client_agg['avg'] or 0.0):.1f}",
+            "review_count": client_agg["total"] or 0,
+            "profile_url": reverse("client_detail", args=[client_user.pk]),
             "verified_docs": client_docs,
         },
         "is_owner": viewer.is_authenticated and job.client_id == viewer.pk,
@@ -247,6 +274,7 @@ class CebuMapView(TemplateView):
                     "barangay": c.barangay or "Cebu City",
                     "is_verified": c.is_verified,
                     "job_count": c.job_posts.count(),
+                    "profile_url": reverse("client_detail", args=[c.pk]),
                 }
                 for c in clients
             ]
@@ -476,4 +504,48 @@ class MapJobRequestDecisionView(ClientRequiredMixin, View):
                 }
             )
         messages.success(request, f"Request from {provider_name} {verb}.")
+        return redirect("cebu_map")
+
+
+class MapJobRequestCompleteView(LoginRequiredMixin, View):
+    """Allow the owning Client or assigned Service Provider to mark an APPROVED map request COMPLETED."""
+
+    http_method_names = ["post"]
+
+    def post(self, request, pk: int, *args, **kwargs):
+        job_request = get_object_or_404(
+            JobRequest.objects.select_related("job__client", "job__category", "provider"),
+            pk=pk,
+        )
+        is_participant = request.user.pk in {job_request.job.client_id, job_request.provider_id}
+        if not is_participant:
+            raise PermissionDenied("Only the job client or assigned service provider can complete this request.")
+
+        if job_request.status != JobRequest.Status.APPROVED:
+            msg = "Only APPROVED job requests can be marked as completed."
+            if _is_ajax(request):
+                return JsonResponse({"ok": False, "error": msg}, status=400)
+            messages.error(request, msg)
+            return redirect("cebu_map")
+
+        job_request.status = JobRequest.Status.COMPLETED
+        job_request.save(update_fields=["status"])
+
+        job = (
+            JobPost.objects.select_related("client", "category")
+            .prefetch_related("requests__provider__technician_profile__category")
+            .get(pk=job_request.job_id)
+        )
+        if _is_ajax(request):
+            return JsonResponse(
+                {
+                    "ok": True,
+                    "message": "Job marked completed! Both parties can now submit a 1–5 star rating.",
+                    "job": serialize_job_post(job, request.user),
+                }
+            )
+        messages.success(request, "Job marked completed! You can now submit a 1–5 star rating.")
+        next_url = request.POST.get("next", "").strip()
+        if next_url == "dashboard":
+            return redirect("accounts:dashboard")
         return redirect("cebu_map")

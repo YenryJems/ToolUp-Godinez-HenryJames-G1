@@ -1,15 +1,18 @@
 """Views for ToolUp registration, authentication, role dashboards, and user profiles."""
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.core.exceptions import PermissionDenied
+from django.db.models import Avg, Count
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views import View
 from django.views.generic import CreateView, DetailView, TemplateView, UpdateView
 
-from bookings.models import Booking
+from bookings.models import Booking, JobPost
 from config.constants import CEBU_CITY_BARANGAY_NAMES
 from reviews.models import Review
 from technicians.models import VerificationDocument
@@ -275,3 +278,129 @@ class ProfileUpdateView(OwnProfileMixin, UpdateView):
             "Could not update your profile. Please fix the errors below.",
         )
         return super().form_invalid(form)
+
+
+class ClientPublicProfileView(TemplateView):
+    """Viewable public profile for Cebu City Clients (Admins have no public profile)."""
+
+    template_name = "accounts/client_public_profile.html"
+
+    def get_context_data(self, **kwargs) -> dict:
+        context = super().get_context_data(**kwargs)
+        client_user = (
+            CustomUser.objects.filter(
+                pk=self.kwargs["pk"],
+                role=CustomUser.Role.CLIENT,
+                is_active=True,
+            )
+            .first()
+        )
+        if client_user is None:
+            raise Http404("Client profile not found.")
+
+        reviews_qs = Review.objects.select_related("reviewer", "client").filter(
+            reviewee=client_user,
+            direction=Review.Direction.PROVIDER_TO_CLIENT,
+        )
+        agg = reviews_qs.aggregate(avg=Avg("rating"), total=Count("id"))
+        approved_docs = [
+            doc.get_document_type_display()
+            for doc in VerificationDocument.objects.filter(
+                user=client_user,
+                status=VerificationDocument.Status.APPROVED,
+            )
+        ]
+        open_jobs = JobPost.objects.select_related("category").filter(
+            client=client_user,
+            status=JobPost.Status.OPEN,
+        )[:6]
+
+        first = (client_user.first_name or "").strip()
+        last = (client_user.last_name or "").strip()
+        initials = (
+            f"{first[0]}{last[0]}".upper()
+            if first and last
+            else (first or client_user.username or "CL")[:2].upper()
+        )
+
+        context["client_profile"] = {
+            "id": client_user.pk,
+            "full_name": client_user.get_full_name().strip() or client_user.username,
+            "username": client_user.username,
+            "initials": initials,
+            "barangay": client_user.barangay or "Cebu City",
+            "bio": client_user.bio or "Registered Cebu City homeowner on ToolUp.",
+            "is_verified": client_user.is_verified,
+            "date_joined": client_user.date_joined,
+            "avg_rating": f"{float(agg['avg'] or 0.0):.1f}",
+            "review_count": agg["total"] or 0,
+        }
+        context["verified_docs"] = approved_docs
+        context["reviews"] = [serialize_review(r) for r in reviews_qs]
+        context["open_jobs"] = open_jobs
+        return context
+
+
+class ClientVerificationUploadView(ClientRequiredMixin, TemplateView):
+    """Allow Clients to upload Government ID and Barangay Clearance for Admin verification."""
+
+    template_name = "accounts/client_verification.html"
+
+    ALLOWED_CLIENT_DOC_TYPES = {
+        VerificationDocument.DocumentType.GOVERNMENT_ID,
+        VerificationDocument.DocumentType.BARANGAY_CLEARANCE,
+    }
+
+    def get_context_data(self, **kwargs) -> dict:
+        context = super().get_context_data(**kwargs)
+        docs = list(
+            VerificationDocument.objects.select_related("user").filter(user=self.request.user)
+        )
+        approved_types = {
+            d.document_type
+            for d in docs
+            if d.status == VerificationDocument.Status.APPROVED
+            and d.document_type in self.ALLOWED_CLIENT_DOC_TYPES
+        }
+        approved_count = len(approved_types)
+        context["documents"] = [serialize_document(d) for d in docs]
+        context["approved_count"] = approved_count
+        context["progress_percent"] = int((approved_count / 2) * 100)
+        return context
+
+    def post(self, request, *args, **kwargs):
+        doc_type = request.POST.get("document_type", "").strip()
+        uploaded_file = request.FILES.get("file_path")
+
+        if doc_type not in self.ALLOWED_CLIENT_DOC_TYPES:
+            messages.error(request, "Please select Government ID or Barangay Clearance.")
+            return self.get(request, *args, **kwargs)
+
+        if uploaded_file is None:
+            messages.error(request, "Please choose a PDF, JPG, or PNG file to upload.")
+            return self.get(request, *args, **kwargs)
+
+        ext = "." + uploaded_file.name.rsplit(".", 1)[-1].lower() if "." in uploaded_file.name else ""
+        if ext not in set(settings.ALLOWED_DOCUMENT_EXTENSIONS):
+            messages.error(request, "Unsupported file format. Allowed formats: PDF, JPG, PNG.")
+            return self.get(request, *args, **kwargs)
+
+        if uploaded_file.size > settings.MAX_DOCUMENT_UPLOAD_BYTES:
+            messages.error(request, "File exceeds the 5 MB maximum upload limit.")
+            return self.get(request, *args, **kwargs)
+
+        VerificationDocument.objects.update_or_create(
+            user=request.user,
+            technician=None,
+            document_type=doc_type,
+            defaults={
+                "file_path": uploaded_file,
+                "status": VerificationDocument.Status.PENDING,
+                "rejection_reason": "",
+            },
+        )
+        messages.success(
+            request,
+            f"Credential '{uploaded_file.name}' uploaded and queued for Admin verification.",
+        )
+        return redirect("accounts:client_verification")

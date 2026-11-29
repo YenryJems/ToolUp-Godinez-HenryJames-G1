@@ -31,4 +31,9 @@ urlpatterns = [
         views.ProfileUpdateView.as_view(),
         name="profile_edit_by_id",
     ),
+    path(
+        "verification/",
+        views.ClientVerificationUploadView.as_view(),
+        name="client_verification",
+    ),
 ]

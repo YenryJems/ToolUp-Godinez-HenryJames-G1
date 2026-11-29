@@ -90,9 +90,12 @@ def serialize_technician(
 ) -> dict:
     """Serialize a TechnicianProfile instance into template context fields."""
     if avg_rating_override is None or review_count_override is None:
-        agg = profile.technician_reviews.aggregate(
+        agg = Review.objects.filter(
+            Q(technician=profile)
+            | Q(reviewee=profile.user, direction=Review.Direction.CLIENT_TO_PROVIDER)
+        ).aggregate(
             avg=Avg("rating"),
-            total=Count("id"),
+            total=Count("id", distinct=True),
         )
         avg_val = agg["avg"] or 0.0
         review_count = agg["total"] or 0
@@ -298,6 +301,45 @@ def build_readiness_list() -> list[dict]:
                 "barangay_clearance": brgy_status,
                 "government_id": gov_status,
                 "is_verified": profile.is_verified,
+                "ready_to_verify": ready,
+            }
+        )
+    return rows
+
+
+def build_client_readiness_list() -> list[dict]:
+    """Build per-client document approval readiness rows for Admin Verification Queue."""
+    from accounts.models import CustomUser
+
+    clients = (
+        CustomUser.objects.filter(role=CustomUser.Role.CLIENT)
+        .prefetch_related("verification_documents")
+        .order_by("is_verified", "first_name", "username")
+    )
+    rows = []
+    for client_user in clients:
+        latest_by_type: dict[str, str] = {}
+        for doc in client_user.verification_documents.all():
+            if doc.document_type not in latest_by_type:
+                latest_by_type[doc.document_type] = doc.status
+
+        gov_status = latest_by_type.get(VerificationDocument.DocumentType.GOVERNMENT_ID, "MISSING")
+        brgy_status = latest_by_type.get(
+            VerificationDocument.DocumentType.BARANGAY_CLEARANCE, "MISSING"
+        )
+        ready = (
+            gov_status == VerificationDocument.Status.APPROVED
+            and brgy_status == VerificationDocument.Status.APPROVED
+        )
+        rows.append(
+            {
+                "id": client_user.pk,
+                "client_name": client_user.get_full_name().strip() or client_user.username,
+                "username": client_user.username,
+                "barangay": client_user.barangay or "Cebu City",
+                "government_id": gov_status,
+                "barangay_clearance": brgy_status,
+                "is_verified": client_user.is_verified,
                 "ready_to_verify": ready,
             }
         )

@@ -4,17 +4,18 @@ from django.contrib import admin
 from django.contrib.staticfiles.views import serve as staticfiles_serve
 from django.urls import include, path, re_path
 
-from accounts.views import HomeView
+from accounts.views import ClientPublicProfileView, HomeView
 from bookings.map_views import (
     CebuMapView,
     MapJobCreateView,
+    MapJobRequestCompleteView,
     MapJobRequestCreateView,
     MapJobRequestDecisionView,
     MapJobsApiView,
     MapJobToggleLockView,
 )
 from bookings.views import BookingCreateView, BookingDetailView
-from reviews.views import ReviewCreateView
+from reviews.views import JobRequestReviewCreateView, ReviewCreateView
 from services.views import ServiceDirectoryView
 from technicians.views import (
     AdminVerificationQueueView,
@@ -44,7 +45,17 @@ urlpatterns = [
         MapJobRequestDecisionView.as_view(),
         name="map_request_decision",
     ),
+    path(
+        "map/requests/<int:pk>/complete/",
+        MapJobRequestCompleteView.as_view(),
+        name="map_request_complete",
+    ),
     path("directory/", ServiceDirectoryView.as_view(), name="directory"),
+    path(
+        "clients/<int:pk>/",
+        ClientPublicProfileView.as_view(),
+        name="client_detail",
+    ),
     path(
         "technicians/<int:pk>/",
         TechnicianPublicProfileView.as_view(),
@@ -84,6 +95,11 @@ urlpatterns = [
         "reviews/create/<int:booking_id>/",
         ReviewCreateView.as_view(),
         name="review_create",
+    ),
+    path(
+        "reviews/job-request/<int:request_id>/",
+        JobRequestReviewCreateView.as_view(),
+        name="job_request_review",
     ),
     path("accounts/", include("accounts.urls")),
     path("admin/", admin.site.urls),
