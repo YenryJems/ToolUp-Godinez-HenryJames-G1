@@ -5,76 +5,113 @@
 {% block topbar_title %}Service Provider Dashboard{% endblock %}
 
 {% block dashboard_content %}
-<div class="row g-3 mb-4">
-  <div class="col-md-4">
-    <div class="tu-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
+<!-- Top Provider Summary Banner -->
+<div class="tu-card p-3 p-md-4 mb-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div class="tu-avatar">{{ tech_profile.initials }}</div>
       <div>
-        <div class="d-flex justify-content-between align-items-start mb-2">
-          <span class="small text-muted fw-medium">Verification Status</span>
-          <span class="tu-icon-box tu-icon-red"><i class="bi bi-patch-check"></i></span>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+          <h2 class="h6 fw-bold mb-0">{{ tech_profile.full_name }}</h2>
+          {% if tech_profile.is_verified %}
+            <span class="tu-status tu-status-approved"><i class="bi bi-patch-check-fill"></i>Verified Provider</span>
+          {% else %}
+            <span class="tu-status tu-status-pending"><i class="bi bi-hourglass-split"></i>Pending Admin Review</span>
+          {% endif %}
+          {% if tech_profile.is_accepting_bookings %}
+            <span class="tu-status tu-status-open">Accepting Bookings</span>
+          {% else %}
+            <span class="tu-status tu-status-missing">Bookings Paused</span>
+          {% endif %}
         </div>
-        {% if tech_profile.is_verified %}
-          <span class="tu-status tu-status-approved mb-2"><i class="bi bi-patch-check-fill"></i>Verified Provider</span>
-          <div class="small text-muted">Listed publicly in the Cebu City directory.</div>
-        {% else %}
-          <span class="tu-status tu-status-pending mb-2"><i class="bi bi-hourglass-split"></i>Pending Admin Review</span>
-          <div class="small text-muted">Submit all 3 credentials to unlock directory visibility.</div>
-        {% endif %}
-      </div>
-      <div class="mt-3 d-flex flex-wrap gap-3">
-        <a href="{% url 'cebu_map' %}" class="small fw-semibold text-decoration-none">
-          Browse Cebu job map &rarr;
-        </a>
-        <a href="{% url 'technician_detail' tech_profile.id %}" class="small fw-medium text-muted text-decoration-none">
-          {% if tech_profile.is_verified %}Public listing{% else %}Preview profile{% endif %}
-        </a>
+        <div class="d-flex flex-wrap align-items-center gap-2 small text-muted">
+          <span><i class="bi bi-geo-alt-fill me-1" style="color: var(--tu-yellow);"></i>Brgy. {{ tech_profile.barangay }}, Cebu City</span>
+          <span>&middot;</span>
+          <strong class="text-dark">PHP {{ tech_profile.hourly_rate }}/hr</strong>
+          <span>&middot;</span>
+          <span>
+            {% for spec in tech_profile.specialties %}
+              <span class="badge bg-light text-dark border fw-medium">{{ spec }}</span>
+            {% endfor %}
+          </span>
+        </div>
       </div>
     </div>
-  </div>
 
-  <div class="col-md-4">
-    <div class="tu-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
-      <div>
-        <div class="d-flex justify-content-between align-items-start mb-2">
-          <span class="small text-muted fw-medium">Specialty & Rate</span>
-          <span class="tu-icon-box tu-icon-yellow"><i class="bi bi-tools"></i></span>
-        </div>
-        <div class="fw-bold text-dark">{{ tech_profile.category_name }} &middot; PHP {{ tech_profile.hourly_rate }}/hr</div>
-        <div class="small text-muted mt-1"><i class="bi bi-geo-alt-fill text-danger me-1"></i>Brgy. {{ tech_profile.barangay }}, Cebu City</div>
-      </div>
-      <div class="mt-3">
-        <a href="{% url 'technician_profile_edit' %}" class="small fw-medium text-decoration-none">Edit service options &rarr;</a>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-md-4">
-    <div class="tu-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
-      <div>
-        <div class="d-flex justify-content-between align-items-start mb-2">
-          <span class="small text-muted fw-medium">Rating & Visits</span>
-          <span class="tu-icon-box tu-icon-yellow"><i class="bi bi-star-fill"></i></span>
-        </div>
-        <div class="tu-stat-value">
-          {{ tech_profile.avg_rating }} <span class="fs-6 fw-normal text-muted">/ 5.0</span>
-        </div>
-      </div>
-      <div class="small text-muted mt-2">
-        {{ tech_profile.review_count }} review{{ tech_profile.review_count|pluralize }} &middot; {{ tech_bookings|length }} total booking{{ tech_bookings|length|pluralize }}
-      </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'technician_detail' tech_profile.id %}" class="btn tu-btn-ghost btn-sm">
+        <i class="bi bi-person-badge me-1"></i>{% if tech_profile.is_verified %}Public Profile{% else %}Preview Profile{% endif %}
+      </a>
+      <a href="{% url 'technician_profile_edit' %}" class="btn tu-btn-ghost btn-sm">
+        <i class="bi bi-sliders me-1"></i>Edit Specialties
+      </a>
+      <a href="{% url 'cebu_map' %}" class="btn btn-warning btn-sm">
+        <i class="bi bi-geo-alt-fill me-1"></i>Find Jobs on Map
+      </a>
     </div>
   </div>
 </div>
 
-<div class="tu-card overflow-hidden mb-4">
+<!-- 4-Card KPI Strip -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="tu-card p-3 p-md-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="small text-muted fw-medium">Pending Requests</span>
+        <span class="tu-icon-box tu-icon-yellow"><i class="bi bi-hourglass-split"></i></span>
+      </div>
+      <div class="tu-stat-value">{{ booking_stats.pending }}</div>
+      <div class="small text-muted mt-1">Awaiting your confirmation</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="tu-card p-3 p-md-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="small text-muted fw-medium">Active Visits</span>
+        <span class="tu-icon-box tu-icon-red"><i class="bi bi-calendar2-check"></i></span>
+      </div>
+      <div class="tu-stat-value">{{ booking_stats.accepted }}</div>
+      <div class="small text-muted mt-1">Scheduled Cebu City jobs</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="tu-card p-3 p-md-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="small text-muted fw-medium">Completed Jobs</span>
+        <span class="tu-icon-box tu-icon-red"><i class="bi bi-check2-circle"></i></span>
+      </div>
+      <div class="tu-stat-value">{{ booking_stats.completed }}</div>
+      <div class="small text-muted mt-1">{{ booking_stats.total }} total client booking{{ booking_stats.total|pluralize }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="tu-card p-3 p-md-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="small text-muted fw-medium">Provider Rating</span>
+        <span class="tu-icon-box tu-icon-yellow"><i class="bi bi-star-fill text-warning"></i></span>
+      </div>
+      <div class="tu-stat-value">
+        {{ tech_profile.avg_rating }} <span class="fs-6 fw-normal text-muted">/ 5.0</span>
+      </div>
+      <div class="small text-muted mt-1">{{ tech_profile.review_count }} verified review{{ tech_profile.review_count|pluralize }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Client Booking Requests Section -->
+<div class="tu-card overflow-hidden mb-4" id="client-bookings">
   <div class="p-3 p-md-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
     <div>
-      <h2 class="h6 fw-bold mb-0">Client Booking Requests</h2>
+      <h2 class="h6 fw-bold mb-0">Client Bookings</h2>
       <div class="small text-muted">Accept or decline incoming requests, and mark accepted visits as completed.</div>
     </div>
-    <a href="{% url 'technician_profile_edit' %}" class="btn tu-btn-ghost btn-sm">
-      <i class="bi bi-sliders me-1"></i>Availability: {% if tech_profile.is_accepting_bookings %}Open{% else %}Paused{% endif %}
-    </a>
+    <div class="d-flex flex-wrap gap-1">
+      <a href="{% url 'accounts:technician_dashboard' %}#client-bookings" class="tu-pill-btn {% if not selected_status %}active{% endif %}">All</a>
+      <a href="?status=PENDING#client-bookings" class="tu-pill-btn {% if selected_status == 'PENDING' %}active{% endif %}">Pending</a>
+      <a href="?status=ACCEPTED#client-bookings" class="tu-pill-btn {% if selected_status == 'ACCEPTED' %}active{% endif %}">Accepted</a>
+      <a href="?status=COMPLETED#client-bookings" class="tu-pill-btn {% if selected_status == 'COMPLETED' %}active{% endif %}">Completed</a>
+      <a href="?status=CANCELLED#client-bookings" class="tu-pill-btn {% if selected_status == 'CANCELLED' %}active{% endif %}">Cancelled</a>
+    </div>
   </div>
 
   {% if tech_bookings %}
@@ -85,7 +122,7 @@
             <th>ID</th>
             <th>Client</th>
             <th>Schedule</th>
-            <th>Issue & Address</th>
+            <th>Issue &amp; Address</th>
             <th>Status</th>
             <th class="text-end">Actions</th>
           </tr>
@@ -99,11 +136,12 @@
     </div>
   {% else %}
     <div class="p-4">
-      {% include "components/_empty_state.html" with icon="bi-calendar-event" title="No Booking Requests Yet" message="Once your profile is verified by an Admin and accepting bookings, Cebu City clients can reserve your available time slots." %}
+      {% include "components/_empty_state.html" with icon="bi-calendar-event" title="No Client Bookings Matching Filter" message="Once your profile is verified by an Admin and accepting bookings, Cebu City clients can reserve your available time slots." %}
     </div>
   {% endif %}
 </div>
 
+<!-- My Cebu Map Job Requests -->
 <div class="tu-card overflow-hidden mb-4">
   <div class="p-3 p-md-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
     <div>
@@ -111,7 +149,7 @@
       <div class="small text-muted">Track jobs you requested on the Cebu City map, mark approved jobs completed, and rate clients.</div>
     </div>
     <a href="{% url 'cebu_map' %}" class="btn btn-warning btn-sm">
-      <i class="bi bi-geo-alt-fill me-1"></i>Find Jobs on Map
+      <i class="bi bi-geo-alt-fill me-1"></i>Browse Open Map Jobs
     </a>
   </div>
 

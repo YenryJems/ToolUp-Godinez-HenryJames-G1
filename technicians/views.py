@@ -141,7 +141,12 @@ class TechnicianServiceOptionsView(TechnicianRequiredMixin, TemplateView):
         profile.save(
             update_fields=["category", "barangay", "hourly_rate", "bio", "is_accepting_bookings"]
         )
-        messages.success(request, "Your service options have been saved.")
+        extra_slugs = [
+            s.strip() for s in request.POST.getlist("specialties") if s.strip() and s.strip() != category.slug
+        ]
+        extra_cats = list(ServiceCategory.objects.filter(slug__in=extra_slugs))
+        profile.specialties.set(extra_cats)
+        messages.success(request, "Your service options and specialties have been saved.")
         return redirect("technician_profile_edit")
 
 

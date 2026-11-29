@@ -21,6 +21,11 @@ class TechnicianProfile(models.Model):
         on_delete=models.PROTECT,
         related_name="technicians",
     )
+    specialties = models.ManyToManyField(
+        "services.ServiceCategory",
+        blank=True,
+        related_name="specialist_profiles",
+    )
     barangay = models.CharField(max_length=100, choices=CEBU_CITY_BARANGAYS)
     bio = models.TextField()
     hourly_rate = models.DecimalField(

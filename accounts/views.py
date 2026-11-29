@@ -182,7 +182,8 @@ class TechnicianDashboardView(TechnicianRequiredMixin, TemplateView):
             "technician__user", "technician__category"
         ).filter(technician=profile)
         reviews = Review.objects.select_related("client").filter(technician=profile)[:5]
-        bookings = (
+        selected_status = self.request.GET.get("status", "").strip().upper()
+        all_bookings_qs = (
             Booking.objects.select_related(
                 "client",
                 "technician__user",
@@ -192,6 +193,15 @@ class TechnicianDashboardView(TechnicianRequiredMixin, TemplateView):
             .filter(technician=profile)
             .order_by("-created_at", "-id")
         )
+        pending_count = all_bookings_qs.filter(status=Booking.Status.PENDING).count()
+        accepted_count = all_bookings_qs.filter(status=Booking.Status.ACCEPTED).count()
+        completed_count = all_bookings_qs.filter(status=Booking.Status.COMPLETED).count()
+
+        filtered_bookings = all_bookings_qs
+        if selected_status in set(Booking.Status.values):
+            filtered_bookings = filtered_bookings.filter(status=selected_status)
+        else:
+            selected_status = ""
 
         provider_map_requests = (
             JobRequest.objects.select_related("job__client", "job__category")
@@ -209,7 +219,14 @@ class TechnicianDashboardView(TechnicianRequiredMixin, TemplateView):
         context["tech_profile"] = serialize_technician(profile)
         context["tech_documents"] = [serialize_document(d) for d in docs]
         context["tech_reviews"] = [serialize_review(r) for r in reviews]
-        context["tech_bookings"] = [serialize_booking(b) for b in bookings]
+        context["tech_bookings"] = [serialize_booking(b) for b in filtered_bookings]
+        context["selected_status"] = selected_status
+        context["booking_stats"] = {
+            "pending": pending_count,
+            "accepted": accepted_count,
+            "completed": completed_count,
+            "total": all_bookings_qs.count(),
+        }
         context["provider_map_requests"] = provider_map_requests
         context["reviewed_req_ids"] = reviewed_req_ids
         return context

@@ -14,12 +14,31 @@
             {{ profile_user.first_name|slice:":1"|default:profile_user.username|slice:":1"|upper }}{{ profile_user.last_name|slice:":1"|upper }}
           </div>
           <div>
-            <h2 class="h5 fw-bold mb-0">{{ profile_user.get_full_name|default:profile_user.username }}</h2>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <h2 class="h5 fw-bold mb-0">{{ profile_user.get_full_name|default:profile_user.username }}</h2>
+              {% if profile_user.is_verified or profile_user.is_technician and profile_user.technician_profile.is_verified %}
+                <span class="tu-status tu-status-approved"><i class="bi bi-patch-check-fill"></i>Verified</span>
+              {% elif not profile_user.is_admin_role %}
+                <span class="tu-status tu-status-pending">Unverified</span>
+              {% endif %}
+            </div>
             <span class="badge bg-light text-dark border fw-medium mt-1">{{ profile_user.get_role_display }}</span>
           </div>
         </div>
         <div class="d-flex flex-wrap gap-2">
-          {% if profile_user.is_technician %}
+          {% if profile_user.is_client %}
+            <a href="{% url 'client_detail' profile_user.pk %}" class="btn tu-btn-ghost btn-sm">
+              <i class="bi bi-person-badge me-1"></i>Public Profile
+            </a>
+            <a href="{% url 'accounts:client_verification' %}" class="btn tu-btn-ghost btn-sm">
+              <i class="bi bi-file-earmark-check me-1"></i>Verification Docs
+            </a>
+          {% elif profile_user.is_technician %}
+            {% if profile_user.technician_profile %}
+              <a href="{% url 'technician_detail' profile_user.technician_profile.pk %}" class="btn tu-btn-ghost btn-sm">
+                <i class="bi bi-person-badge me-1"></i>Public Profile
+              </a>
+            {% endif %}
             <a href="{% url 'technician_profile_edit' %}" class="btn tu-btn-ghost btn-sm">
               <i class="bi bi-sliders me-1"></i>Service Options
             </a>
@@ -43,6 +62,16 @@
 
           <dt class="col-sm-4 text-muted fw-medium">Contact Number</dt>
           <dd class="col-sm-8 text-dark mb-0">{{ profile_user.contact_number|default:"Not provided" }}</dd>
+
+          {% if profile_user.barangay %}
+            <dt class="col-sm-4 text-muted fw-medium">Barangay</dt>
+            <dd class="col-sm-8 text-dark mb-0">Brgy. {{ profile_user.barangay }}, Cebu City</dd>
+          {% endif %}
+
+          {% if profile_user.bio %}
+            <dt class="col-sm-4 text-muted fw-medium">Bio</dt>
+            <dd class="col-sm-8 text-dark mb-0">{{ profile_user.bio }}</dd>
+          {% endif %}
 
           <dt class="col-sm-4 text-muted fw-medium">Date Joined</dt>
           <dd class="col-sm-8 text-dark mb-0">{{ profile_user.date_joined|date:"F j, Y, g:i A" }}</dd>

@@ -22,7 +22,9 @@
   const state = {
     jobs: initialJobsEl ? JSON.parse(initialJobsEl.textContent) : [],
     selectedJobId: null,
-    draftPin: null, // { lat, lng, barangay }
+    draftPin: null, // { lat, lng, barangay, address }
+    addressManuallyEdited: false,
+    geocodeSeq: 0,
     engine: null, // "google" | "maplibre"
     styleMode: "clean", // "clean" | "gta"
     gmap: null,
@@ -89,9 +91,45 @@
     }
   }
 
+  function autofillJobAddress(text, force = false) {
+    const addrInput = document.getElementById("job_address");
+    if (!addrInput || !text) return;
+    if (force || !state.addressManuallyEdited || !addrInput.value.trim()) {
+      addrInput.value = text;
+    }
+  }
+
+  async function reverseGeocodeCebu(lat, lng, fallbackBarangay) {
+    const seq = ++state.geocodeSeq;
+    const fallback = `Brgy. ${fallbackBarangay}, Cebu City`;
+    try {
+      const url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/reverseGeocode?location=${encodeURIComponent(lng.toFixed(6))},${encodeURIComponent(lat.toFixed(6))}&f=json`;
+      const resp = await fetch(url);
+      if (!resp.ok) return fallback;
+      const data = await resp.json();
+      if (seq !== state.geocodeSeq) return null;
+      const addr = data?.address || {};
+      const street = (addr.Address || "").trim();
+      const district = (addr.District || addr.Neighborhood || fallbackBarangay || "").trim();
+      const formatted = street
+        ? `${street}${district && !street.toLowerCase().includes(district.toLowerCase()) ? `, Brgy. ${district}` : ""}, Cebu City`
+        : (addr.Match_addr || fallback);
+      if (state.draftPin) {
+        state.draftPin.address = formatted;
+        renderDraftConfirmBar();
+      }
+      autofillJobAddress(formatted, false);
+      return formatted;
+    } catch {
+      return fallback;
+    }
+  }
+
   function openClientPinModal(lat, lng) {
     if (ROLE_MODE !== "client") return;
+    const barangay = state.draftPin?.barangay || findNearestBarangay(lat, lng);
     setModalCoords(lat, lng, true);
+    autofillJobAddress(state.draftPin?.address || `Brgy. ${barangay}, Cebu City`, false);
     const modalEl = document.getElementById("postJobModal");
     if (modalEl && window.bootstrap) {
       window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
@@ -101,10 +139,14 @@
   function setDraftPin(lat, lng) {
     if (ROLE_MODE !== "client") return;
     const barangay = findNearestBarangay(lat, lng);
-    state.draftPin = { lat, lng, barangay };
+    const initialAddress = `Brgy. ${barangay}, Cebu City`;
+    state.addressManuallyEdited = false;
+    state.draftPin = { lat, lng, barangay, address: initialAddress };
     setModalCoords(lat, lng, true);
+    autofillJobAddress(initialAddress, true);
     renderDraftConfirmBar();
     renderPins();
+    reverseGeocodeCebu(lat, lng, barangay);
   }
 
   function clearDraftPin() {
@@ -129,14 +171,14 @@
       bar.innerHTML = "";
       return;
     }
-    const { lat, lng, barangay } = state.draftPin;
+    const { lat, lng, barangay, address } = state.draftPin;
     bar.innerHTML = `
       <div class="d-flex align-items-center gap-2">
         <span class="tu-icon-box tu-icon-yellow" style="width: 30px; height: 30px; font-size: 0.85rem;">
           <i class="bi bi-geo-alt-fill"></i>
         </span>
         <div>
-          <div class="fw-semibold small text-dark">Pin dropped near Brgy. ${escapeHtml(barangay)}</div>
+          <div class="fw-semibold small text-dark">${escapeHtml(address || `Brgy. ${barangay}, Cebu City`)}</div>
           <div class="text-muted" style="font-size: 0.72rem;">${lat.toFixed(5)}, ${lng.toFixed(5)}</div>
         </div>
       </div>
@@ -963,10 +1005,28 @@
 
     const postForm = document.getElementById("tu-post-job-form");
     const brgySelect = document.getElementById("job_barangay");
+    const addrInput = document.getElementById("job_address");
+
+    if (addrInput) {
+      addrInput.addEventListener("input", () => {
+        state.addressManuallyEdited = addrInput.value.trim().length > 0;
+      });
+    }
+
+    document.getElementById("tu-open-post-job-btn")?.addEventListener("click", () => {
+      if (state.draftPin) {
+        autofillJobAddress(state.draftPin.address, false);
+      } else if (brgySelect) {
+        const brgy = brgySelect.value || "Lahug";
+        autofillJobAddress(`Brgy. ${brgy}, Cebu City`, false);
+      }
+    });
+
     if (brgySelect) {
       brgySelect.addEventListener("change", () => {
         const coords = BARANGAY_COORDS[brgySelect.value];
         if (coords) setModalCoords(coords.lat, coords.lng, false);
+        autofillJobAddress(`Brgy. ${brgySelect.value}, Cebu City`, false);
       });
     }
 
