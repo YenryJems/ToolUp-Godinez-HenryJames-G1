@@ -706,6 +706,11 @@ a:hover {
   z-index: 12;
 }
 
+.tu-ml-pin {
+  position: relative;
+  margin: 0;
+}
+
 .tu-map-pin-svg {
   display: block;
   filter: drop-shadow(0 3px 5px rgba(9, 9, 11, 0.28));
