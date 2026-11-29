@@ -16,6 +16,11 @@ from bookings.models import Booking, JobPost, JobRequest
 from config.constants import CEBU_CITY_BARANGAY_NAMES
 from reviews.models import Review
 from technicians.models import VerificationDocument
+from technicians.storage import (
+    SupabaseStorageError,
+    is_supabase_storage_configured,
+    upload_verification_document,
+)
 
 from .forms import CustomLoginForm, CustomUserRegistrationForm, UserProfileUpdateForm
 from .mixins import AdminRequiredMixin, ClientRequiredMixin, TechnicianRequiredMixin
@@ -446,12 +451,24 @@ class ClientVerificationUploadView(ClientRequiredMixin, TemplateView):
             messages.error(request, "File exceeds the 5 MB maximum upload limit.")
             return self.get(request, *args, **kwargs)
 
+        stored_file = uploaded_file
+        if is_supabase_storage_configured():
+            try:
+                stored_file = upload_verification_document(
+                    uploaded_file,
+                    owner_prefix=f"clients/user_{request.user.pk}",
+                    doc_type=doc_type,
+                )
+            except SupabaseStorageError as exc:
+                messages.error(request, f"Could not store credential in private storage: {exc}")
+                return self.get(request, *args, **kwargs)
+
         VerificationDocument.objects.update_or_create(
             user=request.user,
             technician=None,
             document_type=doc_type,
             defaults={
-                "file_path": uploaded_file,
+                "file_path": stored_file,
                 "status": VerificationDocument.Status.PENDING,
                 "rejection_reason": "",
             },
