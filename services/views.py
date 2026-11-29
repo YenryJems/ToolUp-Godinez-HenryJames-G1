@@ -1,5 +1,6 @@
 """Service directory and search views for ToolUp."""
 
+from django.core.exceptions import PermissionDenied
 from django.views.generic import TemplateView
 
 from accounts.ui_data import (
@@ -11,10 +12,18 @@ from config.constants import CEBU_CITY_BARANGAY_NAMES
 
 
 class ServiceDirectoryView(TemplateView):
-    """Searchable and filterable Cebu City verified technician directory."""
+    """Searchable and filterable Cebu City verified service provider directory."""
 
     template_name = "services/directory.html"
     partial_template_name = "components/_directory_results.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and request.user.is_technician:
+            raise PermissionDenied(
+                "Service Providers cannot access the client hiring directory. "
+                "Use the Cebu Job Map and Client Bookings instead."
+            )
+        return super().dispatch(request, *args, **kwargs)
 
     def get_template_names(self) -> list[str]:
         if (

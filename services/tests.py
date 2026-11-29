@@ -46,3 +46,28 @@ class LiveDirectoryPartialTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Rico Navarro")
         self.assertNotContains(response, "<!DOCTYPE html>")
+
+    def test_service_provider_blocked_from_hiring_directory_while_client_and_admin_allowed(self) -> None:
+        client_user = CustomUser.objects.create_user(
+            username="dir_client",
+            email="dir.client@example.com",
+            password="StrongPassword123!",
+            role=CustomUser.Role.CLIENT,
+        )
+        admin_user = CustomUser.objects.create_user(
+            username="dir_admin",
+            email="dir.admin@example.com",
+            password="StrongPassword123!",
+            role=CustomUser.Role.ADMIN,
+        )
+        dir_url = reverse("directory")
+
+        # Service Provider is blocked (403)
+        self.client.force_login(self.tech_user)
+        self.assertEqual(self.client.get(dir_url).status_code, 403)
+
+        # Client and Admin can access (200)
+        self.client.force_login(client_user)
+        self.assertEqual(self.client.get(dir_url).status_code, 200)
+        self.client.force_login(admin_user)
+        self.assertEqual(self.client.get(dir_url).status_code, 200)
