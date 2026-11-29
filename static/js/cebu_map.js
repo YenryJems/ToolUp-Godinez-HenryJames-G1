@@ -18,7 +18,7 @@
   const TILE_SIZE = 256;
   const MIN_ZOOM = 11;
   const MAX_ZOOM = 18;
-  const DEFAULT_ZOOM = 15;
+  const DEFAULT_ZOOM = 16;
 
   const state = {
     jobs: initialJobsEl ? JSON.parse(initialJobsEl.textContent) : [],
@@ -261,10 +261,7 @@
         let entry = tileCache.get(key);
         if (!entry) {
           const img = document.createElement("img");
-          img.src =
-            mode === "gta"
-              ? `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/${zoom}/${ty}/${wrappedX}`
-              : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${zoom}/${ty}/${wrappedX}`;
+          img.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${zoom}/${ty}/${wrappedX}`;
           img.alt = "";
           img.draggable = false;
           img.className = "tu-slippy-tile";
@@ -709,8 +706,6 @@
       } else {
         state.slippy.tilesLayer?.classList.toggle("is-gta-mono", isGta);
         state.slippy.tilesLayer?.classList.toggle("is-clean-google", !isGta);
-        if (isGta && state.slippy.zoom > 16) state.slippy.zoom = 16;
-        renderSlippyView();
       }
     });
   }
