@@ -74,6 +74,16 @@
         <button
           type="button"
           class="tu-map-ctrl-btn"
+          id="tu-locate-me"
+          title="Use my current location"
+          aria-label="Use my current location"
+        >
+          <i class="bi bi-cursor-fill"></i>
+        </button>
+
+        <button
+          type="button"
+          class="tu-map-ctrl-btn"
           id="tu-zoom-reset"
           title="Recenter on Cebu City"
           aria-label="Recenter on Cebu City"
@@ -94,8 +104,11 @@
 
       <!-- Subtle Map Attribution Badge -->
       <div class="tu-map-attribution" id="tu-map-attribution">
-        Cebu City &middot; Esri, HERE, Garmin, OpenStreetMap
+        Cebu City &middot; &copy; OpenStreetMap contributors
       </div>
+
+      <!-- Floating Draft Pin Confirmation Bar (Client Click-to-Pin) -->
+      <div id="tu-pin-confirm-bar" class="tu-pin-confirm-bar d-none" role="region" aria-label="Confirm dropped pin"></div>
 
       <!-- Floating Feedback Toast -->
       <div id="tu-map-toast" class="tu-map-toast d-none" role="status" aria-live="polite"></div>
@@ -351,5 +364,5 @@
 
   <script id="tu-initial-jobs" type="application/json">{{ initial_jobs_json|safe }}</script>
   <script id="tu-barangay-coords" type="application/json">{{ barangay_coords_json|safe }}</script>
-  <script src="{% static 'js/cebu_map.js' %}?v=map3"></script>
+  <script src="{% static 'js/cebu_map.js' %}?v=map4"></script>
 {% endblock %}

@@ -1,4 +1,4 @@
-/* ToolUp Interactive 75|25 Cebu City Map Controller (Google Maps API + Real Web Mercator Slippy Tile Engine) */
+/* ToolUp Interactive 75|25 Cebu City Map Controller (Google Maps API + Real Building-Footprint Slippy Engine) */
 (function () {
   "use strict";
 
@@ -8,8 +8,8 @@
   const ROLE_MODE = appEl.dataset.roleMode || "guest";
   const JOBS_API_URL = appEl.dataset.jobsApiUrl || "/map/api/jobs/";
   const GOOGLE_MAPS_KEY = (appEl.dataset.googleMapsKey || "").trim();
-  const CENTER_LAT = parseFloat(appEl.dataset.centerLat || "10.3245");
-  const CENTER_LNG = parseFloat(appEl.dataset.centerLng || "123.8965");
+  const CENTER_LAT = parseFloat(appEl.dataset.centerLat || "10.3268");
+  const CENTER_LNG = parseFloat(appEl.dataset.centerLng || "123.9025");
 
   const initialJobsEl = document.getElementById("tu-initial-jobs");
   const barangayCoordsEl = document.getElementById("tu-barangay-coords");
@@ -17,16 +17,18 @@
 
   const TILE_SIZE = 256;
   const MIN_ZOOM = 11;
-  const MAX_ZOOM = 18;
-  const DEFAULT_ZOOM = 13;
+  const MAX_ZOOM = 19;
+  const DEFAULT_ZOOM = 15; // Shows real Cebu City building footprint blocks right away
 
   const state = {
     jobs: initialJobsEl ? JSON.parse(initialJobsEl.textContent) : [],
     selectedJobId: null,
+    draftPin: null, // { lat, lng, barangay }
     engine: null, // "google" | "slippy"
     styleMode: "clean", // "clean" | "gta"
     gmap: null,
     gmarkers: new Map(),
+    gdraftMarker: null,
     slippy: {
       lat: CENTER_LAT,
       lng: CENTER_LNG,
@@ -37,6 +39,8 @@
       startY: 0,
       startWorldX: 0,
       startWorldY: 0,
+      lastWheelTs: 0,
+      pruneTimer: null,
       tilesLayer: null,
       pinsLayer: null,
       tileCache: new Map(),
@@ -108,8 +112,62 @@
     }
   }
 
+  function setDraftPin(lat, lng) {
+    if (ROLE_MODE !== "client") return;
+    const barangay = findNearestBarangay(lat, lng);
+    state.draftPin = { lat, lng, barangay };
+    setModalCoords(lat, lng, true);
+    renderDraftConfirmBar();
+    renderPins();
+  }
+
+  function clearDraftPin() {
+    state.draftPin = null;
+    if (state.gdraftMarker) {
+      state.gdraftMarker.setMap(null);
+      state.gdraftMarker = null;
+    }
+    renderDraftConfirmBar();
+    renderPins();
+  }
+
+  function renderDraftConfirmBar() {
+    const bar = document.getElementById("tu-pin-confirm-bar");
+    if (!bar) return;
+    if (!state.draftPin) {
+      bar.classList.add("d-none");
+      bar.innerHTML = "";
+      return;
+    }
+    const { lat, lng, barangay } = state.draftPin;
+    bar.innerHTML = `
+      <div class="d-flex align-items-center gap-2">
+        <span class="tu-icon-box tu-icon-yellow" style="width: 30px; height: 30px; font-size: 0.85rem;">
+          <i class="bi bi-geo-alt-fill"></i>
+        </span>
+        <div>
+          <div class="fw-semibold small text-dark">Pin dropped near Brgy. ${escapeHtml(barangay)}</div>
+          <div class="text-muted" style="font-size: 0.72rem;">${lat.toFixed(5)}, ${lng.toFixed(5)}</div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-warning btn-sm rounded-pill px-3" id="tu-confirm-draft-pin">
+          <i class="bi bi-plus-lg me-1"></i>Post Job Here
+        </button>
+        <button type="button" class="btn tu-btn-ghost btn-sm rounded-pill" id="tu-cancel-draft-pin">
+          Cancel
+        </button>
+      </div>
+    `;
+    bar.classList.remove("d-none");
+    bar.querySelector("#tu-confirm-draft-pin")?.addEventListener("click", () => {
+      if (state.draftPin) openClientPinModal(state.draftPin.lat, state.draftPin.lng);
+    });
+    bar.querySelector("#tu-cancel-draft-pin")?.addEventListener("click", clearDraftPin);
+  }
+
   /* =========================================================================
-     Web Mercator Projection Helpers (Standard Slippy Map Math)
+     Web Mercator Projection Helpers & Overlapping-Pin Offset
      ========================================================================= */
   function latLngToWorld(lat, lng, zoom) {
     const scale = TILE_SIZE * Math.pow(2, zoom);
@@ -127,9 +185,37 @@
     return { lat, lng };
   }
 
+  function computePinDisplayCoords(jobs) {
+    // Gently spiral-offset pins sharing identical coordinates so none hide underneath another
+    const bucketCounts = new Map();
+    return jobs.map((job) => {
+      const key = `${job.latitude.toFixed(4)},${job.longitude.toFixed(4)}`;
+      const idx = bucketCounts.get(key) || 0;
+      bucketCounts.set(key, idx + 1);
+      if (idx === 0) return { job, lat: job.latitude, lng: job.longitude };
+      const angle = idx * 2.1;
+      const radius = 0.00045 * Math.ceil(idx / 3);
+      return {
+        job,
+        lat: job.latitude + Math.cos(angle) * radius,
+        lng: job.longitude + Math.sin(angle) * radius,
+      };
+    });
+  }
+
   /* =========================================================================
-     Real Cebu City Slippy-Tile Basemap Engine (CartoDB Positron / OSM Light)
+     Real Building-Footprint Slippy Map Engine (OSM Standard + Tile Buffering)
      ========================================================================= */
+  function pruneStaleTiles(activeZoom, activeKeys) {
+    const { tileCache } = state.slippy;
+    for (const [key, entry] of tileCache.entries()) {
+      if (entry.zoom !== activeZoom || !activeKeys.has(key)) {
+        entry.img.remove();
+        tileCache.delete(key);
+      }
+    }
+  }
+
   function renderSlippyView() {
     const canvas = document.getElementById("tu-map-canvas");
     const { tilesLayer, pinsLayer, lat, lng, zoom, tileCache } = state.slippy;
@@ -146,50 +232,72 @@
     const minTileY = Math.floor(topLeftY / TILE_SIZE) - 1;
     const maxTileY = Math.floor((topLeftY + height) / TILE_SIZE) + 1;
     const maxIndex = Math.pow(2, zoom);
-    const mode = state.styleMode;
 
     const activeKeys = new Set();
+    let pendingLoads = 0;
+
+    // Reposition any buffered previous-zoom tiles scaled underneath so there is zero gray flash
+    for (const entry of tileCache.values()) {
+      if (entry.zoom !== zoom) {
+        const scaleFactor = Math.pow(2, zoom - entry.zoom);
+        const scaledSize = TILE_SIZE * scaleFactor;
+        const px = entry.tx * scaledSize - topLeftX;
+        const py = entry.ty * scaledSize - topLeftY;
+        entry.img.style.zIndex = "1";
+        entry.img.style.width = `${scaledSize}px`;
+        entry.img.style.height = `${scaledSize}px`;
+        entry.img.style.transform = `translate3d(${Math.round(px)}px, ${Math.round(py)}px, 0)`;
+      }
+    }
 
     for (let tx = minTileX; tx <= maxTileX; tx++) {
       for (let ty = minTileY; ty <= maxTileY; ty++) {
         if (ty < 0 || ty >= maxIndex) continue;
         const wrappedX = ((tx % maxIndex) + maxIndex) % maxIndex;
-        const key = `${mode}/${zoom}/${wrappedX}/${ty}`;
+        const key = `${zoom}/${wrappedX}/${ty}`;
         activeKeys.add(key);
 
-        let img = tileCache.get(key);
-        if (!img) {
-          img = document.createElement("img");
-          img.src =
-            mode === "gta"
-              ? `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/${zoom}/${ty}/${wrappedX}`
-              : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${zoom}/${ty}/${wrappedX}`;
+        let entry = tileCache.get(key);
+        if (!entry) {
+          const img = document.createElement("img");
+          img.src = `https://tile.openstreetmap.org/${zoom}/${wrappedX}/${ty}.png`;
           img.alt = "";
           img.draggable = false;
           img.className = "tu-slippy-tile";
-          img.addEventListener("load", () => img.classList.add("is-loaded"));
-          tileCache.set(key, img);
+          img.style.zIndex = "2";
+          entry = { img, zoom, tx, ty, loaded: false };
+          pendingLoads += 1;
+          img.addEventListener("load", () => {
+            entry.loaded = true;
+            img.classList.add("is-loaded");
+          });
+          tileCache.set(key, entry);
           tilesLayer.appendChild(img);
+        } else if (!entry.loaded) {
+          pendingLoads += 1;
         }
 
         const px = Math.round(tx * TILE_SIZE - topLeftX);
         const py = Math.round(ty * TILE_SIZE - topLeftY);
-        img.style.transform = `translate3d(${px}px, ${py}px, 0)`;
+        entry.img.style.zIndex = "2";
+        entry.img.style.width = `${TILE_SIZE}px`;
+        entry.img.style.height = `${TILE_SIZE}px`;
+        entry.img.style.transform = `translate3d(${px}px, ${py}px, 0)`;
       }
     }
 
-    // Prune off-screen or stale-zoom tiles to keep DOM light
-    for (const [key, img] of tileCache.entries()) {
-      if (!activeKeys.has(key)) {
-        img.remove();
-        tileCache.delete(key);
-      }
+    window.clearTimeout(state.slippy.pruneTimer);
+    if (pendingLoads === 0) {
+      pruneStaleTiles(zoom, activeKeys);
+    } else {
+      state.slippy.pruneTimer = window.setTimeout(() => pruneStaleTiles(zoom, activeKeys), 480);
     }
 
-    // Position Google-style Red Teardrop Pins accurately on the map
-    pinsLayer.innerHTML = state.jobs
-      .map((job) => {
-        const pt = latLngToWorld(job.latitude, job.longitude, zoom);
+    // Position Google-style Red Teardrop Pins + optional Client draft pin
+    const positioned = computePinDisplayCoords(state.jobs);
+    const jobPinsHtml = positioned
+      .map(({ job, lat: pLat, lng: pLng }) => {
+        const pt = latLngToWorld(pLat, pLng, zoom);
         const left = pt.x - topLeftX;
         const top = pt.y - topLeftY;
         const isSelected = job.id === state.selectedJobId;
@@ -224,12 +332,70 @@
       })
       .join("");
 
+    let draftPinHtml = "";
+    if (state.draftPin) {
+      const dpt = latLngToWorld(state.draftPin.lat, state.draftPin.lng, zoom);
+      const dLeft = dpt.x - topLeftX;
+      const dTop = dpt.y - topLeftY;
+      draftPinHtml = `
+        <div
+          class="tu-map-pin-btn tu-map-pin-draft"
+          style="transform: translate3d(${dLeft.toFixed(1)}px, ${dTop.toFixed(1)}px, 0);"
+          aria-label="Draft job pin"
+        >
+          <span class="tu-map-pin-pulse"></span>
+          <svg class="tu-map-pin-svg" viewBox="0 0 32 42" width="34" height="44" aria-hidden="true">
+            <path
+              d="M16 1C8.3 1 2 7.3 2 15c0 10.2 12.6 24.4 13.1 25a1.2 1.2 0 0 0 1.8 0C17.4 39.4 30 25.2 30 15 30 7.3 23.7 1 16 1z"
+              fill="#facc15"
+              stroke="#dc2626"
+              stroke-width="2"
+            />
+            <circle cx="16" cy="14.5" r="5" fill="#dc2626"/>
+          </svg>
+          <span class="tu-map-pin-label">New Job Pin</span>
+        </div>
+      `;
+    }
+
+    pinsLayer.innerHTML = jobPinsHtml + draftPinHtml;
+
     pinsLayer.querySelectorAll("[data-job-pin]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         selectJob(parseInt(btn.dataset.jobPin, 10));
       });
     });
+  }
+
+  function zoomSlippy(delta, anchorClientX = null, anchorClientY = null) {
+    const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, state.slippy.zoom + delta));
+    if (nextZoom === state.slippy.zoom) return;
+
+    const canvas = document.getElementById("tu-map-canvas");
+    if (canvas && anchorClientX !== null && anchorClientY !== null) {
+      // Keep the exact Cebu City street/building under the mouse cursor fixed while zooming
+      const rect = canvas.getBoundingClientRect();
+      const offsetX = anchorClientX - rect.left - rect.width / 2;
+      const offsetY = anchorClientY - rect.top - rect.height / 2;
+      const centerWorld = latLngToWorld(state.slippy.lat, state.slippy.lng, state.slippy.zoom);
+      const anchorLatLng = worldToLatLng(
+        centerWorld.x + offsetX,
+        centerWorld.y + offsetY,
+        state.slippy.zoom
+      );
+      const anchorWorldNext = latLngToWorld(anchorLatLng.lat, anchorLatLng.lng, nextZoom);
+      const nextCenter = worldToLatLng(
+        anchorWorldNext.x - offsetX,
+        anchorWorldNext.y - offsetY,
+        nextZoom
+      );
+      state.slippy.lat = Math.min(10.45, Math.max(10.18, nextCenter.lat));
+      state.slippy.lng = Math.min(124.05, Math.max(123.75, nextCenter.lng));
+    }
+
+    state.slippy.zoom = nextZoom;
+    renderSlippyView();
   }
 
   function initSlippyTileMap() {
@@ -239,7 +405,7 @@
 
     canvas.innerHTML = `
       <div class="tu-slippy-stage" id="tu-slippy-stage">
-        <div class="tu-slippy-tiles" id="tu-slippy-tiles"></div>
+        <div class="tu-slippy-tiles is-clean-google" id="tu-slippy-tiles"></div>
         <div class="tu-slippy-pins" id="tu-slippy-pins"></div>
       </div>
     `;
@@ -248,23 +414,22 @@
     state.slippy.tilesLayer = document.getElementById("tu-slippy-tiles");
     state.slippy.pinsLayer = document.getElementById("tu-slippy-pins");
 
-    stage.addEventListener("mousedown", (e) => {
-      if (e.button !== 0 || e.target.closest("[data-job-pin]")) return;
+    const beginDrag = (clientX, clientY) => {
       state.slippy.isDragging = true;
       state.slippy.dragMoved = false;
-      state.slippy.startX = e.clientX;
-      state.slippy.startY = e.clientY;
+      state.slippy.startX = clientX;
+      state.slippy.startY = clientY;
       const cw = latLngToWorld(state.slippy.lat, state.slippy.lng, state.slippy.zoom);
       state.slippy.startWorldX = cw.x;
       state.slippy.startWorldY = cw.y;
       stage.classList.add("is-dragging");
-    });
+    };
 
-    window.addEventListener("mousemove", (e) => {
+    const moveDrag = (clientX, clientY) => {
       if (!state.slippy.isDragging) return;
-      const dx = e.clientX - state.slippy.startX;
-      const dy = e.clientY - state.slippy.startY;
-      if (Math.hypot(dx, dy) > 4) state.slippy.dragMoved = true;
+      const dx = clientX - state.slippy.startX;
+      const dy = clientY - state.slippy.startY;
+      if (Math.hypot(dx, dy) > 5) state.slippy.dragMoved = true;
       const next = worldToLatLng(
         state.slippy.startWorldX - dx,
         state.slippy.startWorldY - dy,
@@ -273,14 +438,42 @@
       state.slippy.lat = Math.min(10.45, Math.max(10.18, next.lat));
       state.slippy.lng = Math.min(124.05, Math.max(123.75, next.lng));
       renderSlippyView();
-    });
+    };
 
-    window.addEventListener("mouseup", () => {
+    const endDrag = () => {
       if (!state.slippy.isDragging) return;
       state.slippy.isDragging = false;
       stage.classList.remove("is-dragging");
-    });
+    };
 
+    // Mouse drag
+    stage.addEventListener("mousedown", (e) => {
+      if (e.button !== 0 || e.target.closest("[data-job-pin]")) return;
+      beginDrag(e.clientX, e.clientY);
+    });
+    window.addEventListener("mousemove", (e) => moveDrag(e.clientX, e.clientY));
+    window.addEventListener("mouseup", endDrag);
+
+    // Touch drag for mobile
+    stage.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length !== 1 || e.target.closest("[data-job-pin]")) return;
+        beginDrag(e.touches[0].clientX, e.touches[0].clientY);
+      },
+      { passive: true }
+    );
+    stage.addEventListener(
+      "touchmove",
+      (e) => {
+        if (e.touches.length !== 1) return;
+        moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+      },
+      { passive: true }
+    );
+    stage.addEventListener("touchend", endDrag);
+
+    // Click to drop a visible draft pin for Clients
     stage.addEventListener("click", (e) => {
       if (state.slippy.dragMoved) {
         state.slippy.dragMoved = false;
@@ -296,33 +489,29 @@
       const worldX = centerWorld.x - rect.width / 2 + clickX;
       const worldY = centerWorld.y - rect.height / 2 + clickY;
       const { lat, lng } = worldToLatLng(worldX, worldY, state.slippy.zoom);
-      openClientPinModal(lat, lng);
+      setDraftPin(lat, lng);
     });
 
     stage.addEventListener("dblclick", (e) => {
       if (e.target.closest("[data-job-pin]")) return;
-      zoomSlippy(1);
+      zoomSlippy(1, e.clientX, e.clientY);
     });
 
+    // Throttled, cursor-anchored wheel zoom so trackpads feel smooth like Google Maps
     stage.addEventListener(
       "wheel",
       (e) => {
         e.preventDefault();
-        if (Math.abs(e.deltaY) < 4) return;
-        zoomSlippy(e.deltaY < 0 ? 1 : -1);
+        const now = Date.now();
+        if (Math.abs(e.deltaY) < 6 || now - state.slippy.lastWheelTs < 180) return;
+        state.slippy.lastWheelTs = now;
+        zoomSlippy(e.deltaY < 0 ? 1 : -1, e.clientX, e.clientY);
       },
       { passive: false }
     );
 
     window.addEventListener("resize", renderSlippyView);
     bindSharedMapButtons();
-    renderSlippyView();
-  }
-
-  function zoomSlippy(delta) {
-    const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, state.slippy.zoom + delta));
-    if (nextZoom === state.slippy.zoom) return;
-    state.slippy.zoom = nextZoom;
     renderSlippyView();
   }
 
@@ -333,7 +522,7 @@
     { featureType: "poi.business", stylers: [{ visibility: "off" }] },
     { featureType: "transit.station", stylers: [{ visibility: "simplified" }] },
     { featureType: "landscape.man_made", elementType: "geometry.fill", stylers: [{ color: "#ffffff" }] },
-    { featureType: "landscape.man_made", elementType: "geometry.stroke", stylers: [{ color: "#e5e7eb" }] },
+    { featureType: "landscape.man_made", elementType: "geometry.stroke", stylers: [{ color: "#cbd5e1" }] },
   ];
 
   const GOOGLE_GTA_STYLES = [
@@ -342,7 +531,7 @@
     { elementType: "labels.text.fill", stylers: [{ color: "#6b7280" }] },
     { elementType: "labels.text.stroke", stylers: [{ color: "#ffffff" }] },
     { featureType: "landscape.man_made", elementType: "geometry.fill", stylers: [{ color: "#ffffff" }] },
-    { featureType: "landscape.man_made", elementType: "geometry.stroke", stylers: [{ color: "#d4d4d8" }] },
+    { featureType: "landscape.man_made", elementType: "geometry.stroke", stylers: [{ color: "#cbd5e1" }] },
     { featureType: "poi", stylers: [{ visibility: "off" }] },
     { featureType: "road", elementType: "geometry", stylers: [{ color: "#f8fafc" }] },
     { featureType: "road.arterial", elementType: "geometry", stylers: [{ color: "#ffffff" }] },
@@ -370,7 +559,7 @@
 
     if (ROLE_MODE === "client") {
       state.gmap.addListener("click", (e) => {
-        openClientPinModal(e.latLng.lat(), e.latLng.lng());
+        setDraftPin(e.latLng.lat(), e.latLng.lng());
       });
     }
 
@@ -383,9 +572,9 @@
     state.gmarkers.forEach((m) => m.setMap(null));
     state.gmarkers.clear();
 
-    state.jobs.forEach((job) => {
+    computePinDisplayCoords(state.jobs).forEach(({ job, lat, lng }) => {
       const marker = new window.google.maps.Marker({
-        position: { lat: job.latitude, lng: job.longitude },
+        position: { lat, lng },
         map: state.gmap,
         title: `${job.title} — Brgy. ${job.barangay}`,
         icon: {
@@ -401,6 +590,39 @@
       marker.addListener("click", () => selectJob(job.id));
       state.gmarkers.set(job.id, marker);
     });
+
+    if (state.gdraftMarker) {
+      state.gdraftMarker.setMap(null);
+      state.gdraftMarker = null;
+    }
+    if (state.draftPin) {
+      state.gdraftMarker = new window.google.maps.Marker({
+        position: { lat: state.draftPin.lat, lng: state.draftPin.lng },
+        map: state.gmap,
+        title: "New Job Pin",
+        icon: {
+          path: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z",
+          fillColor: "#facc15",
+          fillOpacity: 1,
+          strokeColor: "#dc2626",
+          strokeWeight: 2,
+          scale: 1.8,
+          anchor: new window.google.maps.Point(12, 22),
+        },
+      });
+    }
+  }
+
+  function panToCoords(lat, lng, targetZoom = 16) {
+    if (state.engine === "google" && state.gmap) {
+      state.gmap.panTo({ lat, lng });
+      if (state.gmap.getZoom() < targetZoom) state.gmap.setZoom(targetZoom);
+    } else if (state.engine === "slippy") {
+      state.slippy.lat = lat;
+      state.slippy.lng = lng;
+      state.slippy.zoom = Math.max(state.slippy.zoom, targetZoom);
+      renderSlippyView();
+    }
   }
 
   function bindSharedMapButtons() {
@@ -432,6 +654,32 @@
       }
     });
 
+    document.getElementById("tu-locate-me")?.addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        showToast("Location services are unavailable in this browser.", true);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          const inCebu =
+            latitude >= 10.18 && latitude <= 10.45 && longitude >= 123.75 && longitude <= 124.05;
+          if (!inCebu) {
+            showToast("Detected outside Cebu City — centered on Cebu City instead.");
+            panToCoords(CENTER_LAT, CENTER_LNG, DEFAULT_ZOOM);
+            return;
+          }
+          panToCoords(latitude, longitude, 16);
+          if (ROLE_MODE === "client") setDraftPin(latitude, longitude);
+          showToast("Centered on your current Cebu City location.");
+        },
+        () => {
+          showToast("Location permission denied. Click any street on the map instead.", true);
+        },
+        { timeout: 6000 }
+      );
+    });
+
     const styleBtn = document.getElementById("tu-style-toggle");
     const styleLabel = document.getElementById("tu-style-toggle-label");
     styleBtn?.addEventListener("click", () => {
@@ -444,7 +692,7 @@
         state.gmap.setOptions({ styles: isGta ? GOOGLE_GTA_STYLES : GOOGLE_CLEAN_STYLES });
       } else {
         state.slippy.tilesLayer?.classList.toggle("is-gta-mono", isGta);
-        renderSlippyView();
+        state.slippy.tilesLayer?.classList.toggle("is-clean-google", !isGta);
       }
     });
   }
@@ -478,7 +726,7 @@
           <div class="small text-muted">
             ${
               ROLE_MODE === "client"
-                ? "Click 'Post Job on Map' or click any street on Cebu City to register a location."
+                ? "Click any street or building on Cebu City to drop a pin and post work."
                 : "Try clearing your search or barangay filter."
             }
           </div>
@@ -744,13 +992,7 @@
     state.selectedJobId = jobId;
     const job = state.jobs.find((j) => j.id === jobId);
     if (job) {
-      if (state.engine === "google" && state.gmap) {
-        state.gmap.panTo({ lat: job.latitude, lng: job.longitude });
-      } else if (state.engine === "slippy") {
-        state.slippy.lat = job.latitude;
-        state.slippy.lng = job.longitude;
-        if (state.slippy.zoom < 14) state.slippy.zoom = 14;
-      }
+      panToCoords(job.latitude, job.longitude, 16);
     }
     renderPins();
     renderDrawerList();
@@ -914,6 +1156,7 @@
             }
             return;
           }
+          clearDraftPin();
           if (data.job) upsertJob(data.job);
           postForm.reset();
           const modalEl = document.getElementById("postJobModal");

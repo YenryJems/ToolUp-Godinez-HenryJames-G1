@@ -653,8 +653,12 @@ a:hover {
   transition: filter 0.2s ease;
 }
 
+.tu-slippy-tiles.is-clean-google {
+  filter: saturate(0.55) contrast(1.04) brightness(1.03);
+}
+
 .tu-slippy-tiles.is-gta-mono {
-  filter: grayscale(100%) contrast(1.16) brightness(1.03);
+  filter: grayscale(100%) contrast(1.22) brightness(1.05);
 }
 
 .tu-slippy-tile {
@@ -887,6 +891,29 @@ a:hover {
 .tu-map-toast.is-error {
   background: var(--tu-red);
   color: #ffffff;
+}
+
+.tu-pin-confirm-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  z-index: 22;
+  background: #ffffff;
+  border: 1px solid rgba(9, 9, 11, 0.1);
+  border-top: 3px solid var(--tu-yellow);
+  border-radius: 999px;
+  padding: 0.5rem 0.75rem 0.5rem 0.65rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+  box-shadow: 0 12px 30px -6px rgba(9, 9, 11, 0.22);
+}
+
+.tu-map-pin-draft {
+  z-index: 18;
+  pointer-events: none;
 }
 
 .tu-map-detail-sheet {
