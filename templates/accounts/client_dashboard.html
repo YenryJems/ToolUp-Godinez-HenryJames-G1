@@ -29,15 +29,21 @@
   <div class="col-md-4">
     <div class="tu-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
       <div>
-        <div class="small text-muted fw-medium mb-1">Need a Repair Specialist?</div>
-        <div class="small text-dark">Compare hourly rates and open 2-hour slots across verified plumbers, electricians, and IT pros.</div>
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="small text-muted fw-medium">Verification Badge</span>
+          <span class="tu-icon-box tu-icon-yellow"><i class="bi bi-patch-check"></i></span>
+        </div>
+        {% if user.is_verified %}
+          <span class="tu-status tu-status-approved"><i class="bi bi-patch-check-fill"></i>Verified Client</span>
+          <div class="small text-muted mt-1">Trusted badge shown to Service Providers.</div>
+        {% else %}
+          <span class="tu-status tu-status-pending">Unverified</span>
+          <div class="small text-muted mt-1">Upload ID &amp; Barangay Clearance to get verified.</div>
+        {% endif %}
       </div>
-      <div class="mt-3 d-flex flex-wrap gap-2">
-        <a href="{% url 'cebu_map' %}" class="btn btn-dark btn-sm">
-          <i class="bi bi-geo-alt-fill me-1"></i>Post Job on Map
-        </a>
-        <a href="{% url 'directory' %}" class="btn btn-warning btn-sm">
-          <i class="bi bi-search me-1"></i>Directory
+      <div class="mt-2">
+        <a href="{% url 'accounts:client_verification' %}" class="small fw-medium text-decoration-none">
+          Manage verification docs &rarr;
         </a>
       </div>
     </div>
@@ -93,9 +99,8 @@
       <div class="small text-muted">Manage work pins registered on the Cebu City map and review incoming provider requests.</div>
     </div>
     <div class="d-flex flex-wrap gap-2">
-      <a href="{% url 'client_detail' user.pk %}" class="btn tu-btn-ghost btn-sm">My Public Profile</a>
       <a href="{% url 'cebu_map' %}" class="btn btn-warning btn-sm">
-        <i class="bi bi-geo-alt-fill me-1"></i>Open Cebu Map
+        <i class="bi bi-geo-alt-fill me-1"></i>Post Job on Map
       </a>
     </div>
   </div>

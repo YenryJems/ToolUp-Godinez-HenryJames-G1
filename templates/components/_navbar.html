@@ -81,7 +81,7 @@
             <i class="bi bi-map me-1" aria-hidden="true"></i>Job Map
           </a>
         </li>
-        {% if not user.is_authenticated or not user.is_technician %}
+        {% if not user.is_authenticated or user.is_client %}
           <li class="nav-item">
             <a class="nav-link {% if current_url == 'directory' %}active{% endif %}" href="{% url 'directory' %}">
               Service Providers
