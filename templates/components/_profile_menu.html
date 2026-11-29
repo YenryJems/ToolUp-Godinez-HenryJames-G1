@@ -52,7 +52,7 @@
         <i class="bi bi-file-earmark-check"></i>
         <span class="flex-grow-1">Verification Docs</span>
         {% if sidebar_pending_verifications %}
-          <span class="badge rounded-pill bg-danger">{{ sidebar_pending_verifications }}</span>
+          <span class="badge rounded-pill text-white" style="background: var(--tu-yellow);">{{ sidebar_pending_verifications }}</span>
         {% endif %}
       </a>
     {% elif user.is_technician %}

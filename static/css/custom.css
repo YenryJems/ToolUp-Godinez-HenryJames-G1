@@ -53,12 +53,19 @@ a:hover {
   color: var(--tu-red-hover);
 }
 
-/* Crisp Red Top Header (Public & App Shell) */
+/* Crisp Top Header (Public & App Shell) */
 .tu-navbar,
 .tu-shell-topbar {
   background-color: var(--tu-red) !important;
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
   min-height: 60px;
+  z-index: 1050;
+}
+
+.tu-sticky-card {
+  position: sticky;
+  top: 80px;
+  z-index: 10;
 }
 
 .tu-navbar .nav-link {
@@ -140,11 +147,12 @@ a:hover {
 }
 
 .tu-profile-menu {
-  min-width: 245px;
+  min-width: 255px;
   background: #ffffff;
   border: 1px solid var(--tu-border-soft);
   border-radius: var(--tu-radius);
-  box-shadow: 0 14px 32px -8px rgba(9, 9, 11, 0.16);
+  box-shadow: 0 16px 36px -8px rgba(19, 78, 74, 0.22);
+  z-index: 1060;
 }
 
 .tu-profile-item {

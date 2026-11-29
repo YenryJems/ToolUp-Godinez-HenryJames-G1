@@ -34,7 +34,7 @@
           </div>
           <div class="d-flex flex-wrap gap-3 small text-muted">
             <span><i class="bi bi-person-badge me-1 text-dark"></i>Client (@{{ client_profile.username }})</span>
-            <span><i class="bi bi-geo-alt-fill me-1 text-danger"></i>Brgy. {{ client_profile.barangay }}, Cebu City</span>
+            <span><i class="bi bi-geo-alt-fill me-1" style="color: var(--tu-yellow);"></i>Brgy. {{ client_profile.barangay }}, Cebu City</span>
             <span>
               <i class="bi bi-star-fill text-warning me-1"></i>
               <strong class="text-dark">{{ client_profile.avg_rating }}</strong>
@@ -98,7 +98,7 @@
   </div>
 
   <div class="col-lg-4">
-    <div class="tu-card p-4 sticky-top" style="top: 80px;">
+    <div class="tu-card p-4 tu-sticky-card">
       <h2 class="h6 fw-bold mb-3">Active Cebu Map Jobs</h2>
       {% if open_jobs %}
         <div class="d-flex flex-column gap-2 mb-3">
