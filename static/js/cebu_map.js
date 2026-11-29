@@ -232,13 +232,14 @@
     const minTileY = Math.floor(topLeftY / TILE_SIZE) - 1;
     const maxTileY = Math.floor((topLeftY + height) / TILE_SIZE) + 1;
     const maxIndex = Math.pow(2, zoom);
+    const mode = state.styleMode;
 
     const activeKeys = new Set();
     let pendingLoads = 0;
 
     // Reposition any buffered previous-zoom tiles scaled underneath so there is zero gray flash
     for (const entry of tileCache.values()) {
-      if (entry.zoom !== zoom) {
+      if (entry.zoom !== zoom || entry.mode !== mode) {
         const scaleFactor = Math.pow(2, zoom - entry.zoom);
         const scaledSize = TILE_SIZE * scaleFactor;
         const px = entry.tx * scaledSize - topLeftX;
@@ -254,23 +255,39 @@
       for (let ty = minTileY; ty <= maxTileY; ty++) {
         if (ty < 0 || ty >= maxIndex) continue;
         const wrappedX = ((tx % maxIndex) + maxIndex) % maxIndex;
-        const key = `${zoom}/${wrappedX}/${ty}`;
+        const key = `${mode}/${zoom}/${wrappedX}/${ty}`;
         activeKeys.add(key);
 
         let entry = tileCache.get(key);
         if (!entry) {
           const img = document.createElement("img");
-          img.src = `https://tile.openstreetmap.org/${zoom}/${wrappedX}/${ty}.png`;
+          const primaryUrl =
+            mode === "gta"
+              ? `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/${zoom}/${ty}/${wrappedX}`
+              : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${zoom}/${ty}/${wrappedX}`;
+          const fallbackUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${zoom}/${ty}/${wrappedX}`;
+
           img.alt = "";
           img.draggable = false;
           img.className = "tu-slippy-tile";
           img.style.zIndex = "2";
-          entry = { img, zoom, tx, ty, loaded: false };
+          entry = { img, zoom, mode, tx, ty, loaded: false };
           pendingLoads += 1;
           img.addEventListener("load", () => {
             entry.loaded = true;
             img.classList.add("is-loaded");
           });
+          img.addEventListener("error", () => {
+            if (!img.dataset.fallbackTried) {
+              img.dataset.fallbackTried = "1";
+              img.src = fallbackUrl;
+            }
+          });
+          img.src = primaryUrl;
+          if (img.complete && img.naturalWidth > 0) {
+            entry.loaded = true;
+            img.classList.add("is-loaded");
+          }
           tileCache.set(key, entry);
           tilesLayer.appendChild(img);
         } else if (!entry.loaded) {
@@ -511,8 +528,12 @@
     );
 
     window.addEventListener("resize", renderSlippyView);
+    if (window.ResizeObserver) {
+      new window.ResizeObserver(() => renderSlippyView()).observe(canvas);
+    }
     bindSharedMapButtons();
     renderSlippyView();
+    window.requestAnimationFrame(renderSlippyView);
   }
 
   /* =========================================================================
@@ -693,6 +714,7 @@
       } else {
         state.slippy.tilesLayer?.classList.toggle("is-gta-mono", isGta);
         state.slippy.tilesLayer?.classList.toggle("is-clean-google", !isGta);
+        renderSlippyView();
       }
     });
   }
