@@ -53,14 +53,53 @@
 </div>
 
 <div class="tu-card overflow-hidden mb-4">
-  <div class="p-3 p-md-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
-    <div>
-      <h2 class="h6 fw-bold mb-0">User Access & Role Directory</h2>
-      <div class="small text-muted">Manage Clients and Service Providers ({{ active_users_count }} of {{ total_users }} active).</div>
+  <div class="p-3 p-md-4 border-bottom">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div>
+        <h2 class="h6 fw-bold mb-0">User Access &amp; Role Directory</h2>
+        <div class="small text-muted">Manage Clients and Service Providers ({{ active_users_count }} of {{ total_users }} active).</div>
+      </div>
+      <a href="{% url 'admin_verification_queue' %}" class="btn btn-dark btn-sm">
+        <i class="bi bi-patch-check me-1"></i>Review Credentials ({{ pending_docs_count }})
+      </a>
     </div>
-    <a href="{% url 'admin_verification_queue' %}" class="btn btn-dark btn-sm">
-      <i class="bi bi-patch-check me-1"></i>Review Credentials ({{ pending_docs_count }})
-    </a>
+
+    <form method="get" class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+          <input
+            type="text"
+            name="q"
+            value="{{ user_q }}"
+            class="form-control border-start-0"
+            placeholder="Search username, full name, or email..."
+            aria-label="Search users"
+          >
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <select name="role" class="form-select form-select-sm" aria-label="Filter by role">
+          <option value="">All Roles</option>
+          <option value="CLIENT" {% if role_filter == "CLIENT" %}selected{% endif %}>Clients</option>
+          <option value="TECHNICIAN" {% if role_filter == "TECHNICIAN" %}selected{% endif %}>Service Providers</option>
+          <option value="ADMIN" {% if role_filter == "ADMIN" %}selected{% endif %}>Administrators</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select name="verified" class="form-select form-select-sm" aria-label="Filter by verification">
+          <option value="">All Badges</option>
+          <option value="yes" {% if verified_filter == "yes" %}selected{% endif %}>Verified</option>
+          <option value="no" {% if verified_filter == "no" %}selected{% endif %}>Unverified</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-1">
+        <button type="submit" class="btn btn-dark btn-sm flex-grow-1">Filter</button>
+        {% if user_q or role_filter or verified_filter %}
+          <a href="{% url 'accounts:admin_dashboard' %}" class="btn tu-btn-ghost btn-sm">Clear</a>
+        {% endif %}
+      </div>
+    </form>
   </div>
 
   <div class="table-responsive">
@@ -78,7 +117,15 @@
       <tbody>
         {% for account in users_list %}
           <tr>
-            <td class="fw-semibold text-dark">{{ account.username }}</td>
+            <td class="fw-semibold text-dark">
+              {% if account.is_client %}
+                <a href="{% url 'client_detail' account.pk %}" class="text-decoration-none text-dark">{{ account.username }}</a>
+              {% elif account.is_technician and account.technician_profile %}
+                <a href="{% url 'technician_detail' account.technician_profile.pk %}" class="text-decoration-none text-dark">{{ account.username }}</a>
+              {% else %}
+                {{ account.username }}
+              {% endif %}
+            </td>
             <td>{{ account.get_full_name|default:"-" }}</td>
             <td class="small text-muted">{{ account.email }}</td>
             <td><span class="badge bg-light text-dark border fw-medium">{{ account.get_role_display }}</span></td>
@@ -91,7 +138,12 @@
             </td>
             <td class="text-end">
               {% if account.pk != user.pk %}
-                <form method="post" action="{% url 'accounts:admin_toggle_user' account.pk %}" class="d-inline">
+                <form
+                  method="post"
+                  action="{% url 'accounts:admin_toggle_user' account.pk %}"
+                  class="d-inline"
+                  {% if account.is_active %}data-confirm="Deactivate account '{{ account.username }}'?"{% endif %}
+                >
                   {% csrf_token %}
                   {% if account.is_active %}
                     <button type="submit" class="btn tu-btn-ghost btn-sm text-danger">Deactivate</button>

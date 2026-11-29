@@ -535,6 +535,16 @@ class ToolUpUIRoutesTests(TestCase):
         self.client.force_login(self.other_client)
         self.assertEqual(self.client.get(client_doc_url).status_code, 403)
 
+    def test_admin_dashboard_user_search_and_role_filters(self) -> None:
+        self.client.force_login(self.admin_user)
+        admin_url = reverse("accounts:admin_dashboard")
+
+        resp = self.client.get(admin_url, {"q": "ui_tech", "role": "TECHNICIAN", "verified": "yes"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "ui_tech")
+        self.assertNotContains(resp, "other_client")
+        self.assertEqual(resp.context["sidebar_pending_verifications"], 1)
+
     def test_technician_ui_routes_enforce_role_and_save_service_options(self) -> None:
         edit_url = reverse("technician_profile_edit")
         verify_url = reverse("technician_verification")

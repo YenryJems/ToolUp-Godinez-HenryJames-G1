@@ -5,14 +5,14 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.core.exceptions import PermissionDenied
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views import View
 from django.views.generic import CreateView, DetailView, TemplateView, UpdateView
 
-from bookings.models import Booking, JobPost
+from bookings.models import Booking, JobPost, JobRequest
 from config.constants import CEBU_CITY_BARANGAY_NAMES
 from reviews.models import Review
 from technicians.models import VerificationDocument
@@ -149,11 +149,19 @@ class ClientDashboardView(ClientRequiredMixin, TemplateView):
         else:
             selected_status = ""
 
+        map_jobs = (
+            JobPost.objects.select_related("category")
+            .prefetch_related("requests__provider__technician_profile")
+            .filter(client=self.request.user)
+            .order_by("-created_at", "-id")[:8]
+        )
+
         context["barangay_count"] = len(CEBU_CITY_BARANGAY_NAMES)
         context["categories"] = get_categories_with_counts()
         context["barangays"] = CEBU_CITY_BARANGAY_NAMES
         context["selected_status"] = selected_status
         context["client_bookings"] = [serialize_booking(b) for b in qs]
+        context["client_map_jobs"] = map_jobs
         return context
 
 
@@ -180,10 +188,25 @@ class TechnicianDashboardView(TechnicianRequiredMixin, TemplateView):
             .order_by("-created_at", "-id")
         )
 
+        provider_map_requests = (
+            JobRequest.objects.select_related("job__client", "job__category")
+            .filter(provider=self.request.user)
+            .order_by("-created_at", "-id")[:8]
+        )
+        reviewed_req_ids = set(
+            Review.objects.filter(
+                reviewer=self.request.user,
+                direction=Review.Direction.PROVIDER_TO_CLIENT,
+                job_request__in=provider_map_requests,
+            ).values_list("job_request_id", flat=True)
+        )
+
         context["tech_profile"] = serialize_technician(profile)
         context["tech_documents"] = [serialize_document(d) for d in docs]
         context["tech_reviews"] = [serialize_review(r) for r in reviews]
         context["tech_bookings"] = [serialize_booking(b) for b in bookings]
+        context["provider_map_requests"] = provider_map_requests
+        context["reviewed_req_ids"] = reviewed_req_ids
         return context
 
 
@@ -194,7 +217,38 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs) -> dict:
         context = super().get_context_data(**kwargs)
-        users_qs = CustomUser.objects.order_by("-date_joined", "username")
+        all_users_qs = CustomUser.objects.select_related("technician_profile").order_by(
+            "-date_joined", "username"
+        )
+        filtered_users = all_users_qs
+        user_q = self.request.GET.get("q", "").strip()
+        role_filter = self.request.GET.get("role", "").strip().upper()
+        verified_filter = self.request.GET.get("verified", "").strip().lower()
+
+        if role_filter in {CustomUser.Role.CLIENT, CustomUser.Role.TECHNICIAN, CustomUser.Role.ADMIN}:
+            filtered_users = filtered_users.filter(role=role_filter)
+        else:
+            role_filter = ""
+
+        if verified_filter == "yes":
+            filtered_users = filtered_users.filter(
+                Q(is_verified=True) | Q(technician_profile__is_verified=True)
+            )
+        elif verified_filter == "no":
+            filtered_users = filtered_users.filter(is_verified=False).exclude(
+                technician_profile__is_verified=True
+            )
+        else:
+            verified_filter = ""
+
+        if user_q:
+            filtered_users = filtered_users.filter(
+                Q(username__icontains=user_q)
+                | Q(first_name__icontains=user_q)
+                | Q(last_name__icontains=user_q)
+                | Q(email__icontains=user_q)
+            )
+
         pending_docs_qs = VerificationDocument.objects.select_related(
             "technician__user", "technician__category", "user"
         ).filter(status=VerificationDocument.Status.PENDING)
@@ -204,11 +258,14 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
             "technician__category",
             "review",
         ).order_by("-created_at", "-id")
-        context["users_list"] = users_qs
-        context["total_users"] = users_qs.count()
-        context["client_count"] = users_qs.filter(role=CustomUser.Role.CLIENT).count()
-        context["technician_count"] = users_qs.filter(role=CustomUser.Role.TECHNICIAN).count()
-        context["active_users_count"] = users_qs.filter(is_active=True).count()
+        context["users_list"] = filtered_users
+        context["user_q"] = user_q
+        context["role_filter"] = role_filter
+        context["verified_filter"] = verified_filter
+        context["total_users"] = all_users_qs.count()
+        context["client_count"] = all_users_qs.filter(role=CustomUser.Role.CLIENT).count()
+        context["technician_count"] = all_users_qs.filter(role=CustomUser.Role.TECHNICIAN).count()
+        context["active_users_count"] = all_users_qs.filter(is_active=True).count()
         context["pending_documents"] = [serialize_document(d) for d in pending_docs_qs]
         context["pending_docs_count"] = pending_docs_qs.count()
         context["total_bookings_count"] = bookings_qs.count()

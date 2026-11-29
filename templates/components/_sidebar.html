@@ -16,11 +16,19 @@
         <i class="bi bi-grid-1x2"></i> Admin Overview
       </a>
       <a href="{% url 'admin_verification_queue' %}" class="tu-sidebar-link {% if current_url == 'admin_verification_queue' or current_url == 'document_preview' %}active{% endif %}">
-        <i class="bi bi-patch-check"></i> Verification Queue
+        <i class="bi bi-patch-check"></i>
+        <span class="flex-grow-1">Verification Queue</span>
+        {% if sidebar_pending_verifications %}
+          <span class="badge rounded-pill bg-danger">{{ sidebar_pending_verifications }}</span>
+        {% endif %}
       </a>
     {% elif user.is_technician %}
       <a href="{% url 'accounts:technician_dashboard' %}" class="tu-sidebar-link {% if current_url == 'technician_dashboard' %}active{% endif %}">
-        <i class="bi bi-grid-1x2"></i> Provider Dashboard
+        <i class="bi bi-grid-1x2"></i>
+        <span class="flex-grow-1">Provider Dashboard</span>
+        {% if sidebar_pending_bookings %}
+          <span class="badge rounded-pill bg-danger">{{ sidebar_pending_bookings }}</span>
+        {% endif %}
       </a>
       <a href="{% url 'technician_profile_edit' %}" class="tu-sidebar-link {% if current_url == 'technician_profile_edit' %}active{% endif %}">
         <i class="bi bi-sliders"></i> Service Options
@@ -30,7 +38,11 @@
       </a>
     {% else %}
       <a href="{% url 'accounts:client_dashboard' %}" class="tu-sidebar-link {% if current_url == 'client_dashboard' %}active{% endif %}">
-        <i class="bi bi-grid-1x2"></i> Client Dashboard
+        <i class="bi bi-grid-1x2"></i>
+        <span class="flex-grow-1">Client Dashboard</span>
+        {% if sidebar_pending_map_requests %}
+          <span class="badge rounded-pill bg-danger">{{ sidebar_pending_map_requests }}</span>
+        {% endif %}
       </a>
       <a href="{% url 'accounts:client_verification' %}" class="tu-sidebar-link {% if current_url == 'client_verification' or current_url == 'document_preview' %}active{% endif %}">
         <i class="bi bi-file-earmark-check"></i> Verification Docs
