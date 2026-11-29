@@ -1,27 +1,30 @@
-/* ToolUp Minimalist Design System — Red / Yellow / White on Bootstrap 5 */
+/* ToolUp Minimalist Design System — Natural Trust (#F4F7F5 / #134E4A / #10B981) on Bootstrap 5 */
 :root {
-  --tu-red: #dc2626;
-  --tu-red-hover: #b91c1c;
-  --tu-red-soft: #fef2f2;
-  --tu-red-border: #fecaca;
-  --tu-yellow: #facc15;
-  --tu-yellow-hover: #eab308;
-  --tu-yellow-soft: #fefce8;
-  --tu-yellow-ink: #854d0e;
+  --tu-red: #134e4a;
+  --tu-red-hover: #0f3f3c;
+  --tu-red-soft: #ecfdf5;
+  --tu-red-border: #a7f3d0;
+  --tu-yellow: #10b981;
+  --tu-yellow-hover: #059669;
+  --tu-yellow-soft: #ecfdf5;
+  --tu-yellow-ink: #065f46;
+  --tu-danger: #dc2626;
+  --tu-danger-soft: #fef2f2;
+  --tu-danger-border: #fecaca;
   --tu-white: #ffffff;
-  --tu-canvas: #fafafa;
-  --tu-subtle: #f4f4f5;
-  --tu-border: #e4e4e7;
-  --tu-border-soft: #eaeaea;
-  --tu-ink: #09090b;
-  --tu-ink-secondary: #52525b;
-  --tu-muted: #71717a;
+  --tu-canvas: #f4f7f5;
+  --tu-subtle: #eaf0ec;
+  --tu-border: #d7e2dc;
+  --tu-border-soft: #e2eae5;
+  --tu-ink: #0f1f1d;
+  --tu-ink-secondary: #3f524f;
+  --tu-muted: #5c706c;
   --tu-radius-sm: 0.5rem;
   --tu-radius: 0.75rem;
   --tu-radius-lg: 1rem;
-  --tu-shadow-xs: 0 1px 2px rgba(9, 9, 11, 0.04);
-  --tu-shadow-sm: 0 1px 3px rgba(9, 9, 11, 0.05), 0 1px 2px rgba(9, 9, 11, 0.03);
-  --tu-shadow-md: 0 12px 28px -8px rgba(9, 9, 11, 0.08), 0 4px 10px -4px rgba(9, 9, 11, 0.04);
+  --tu-shadow-xs: 0 1px 2px rgba(19, 78, 74, 0.05);
+  --tu-shadow-sm: 0 1px 3px rgba(19, 78, 74, 0.06), 0 1px 2px rgba(19, 78, 74, 0.04);
+  --tu-shadow-md: 0 12px 28px -8px rgba(19, 78, 74, 0.12), 0 4px 10px -4px rgba(19, 78, 74, 0.05);
   --tu-sidebar-width: 256px;
 }
 
@@ -86,7 +89,7 @@ a:hover {
   height: 30px;
   border-radius: 0.5rem;
   background: var(--tu-yellow);
-  color: var(--tu-ink);
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -127,7 +130,7 @@ a:hover {
   height: 28px;
   border-radius: 999px;
   background: var(--tu-yellow);
-  color: var(--tu-ink);
+  color: #ffffff;
   font-size: 0.72rem;
   font-weight: 700;
   display: inline-flex;
@@ -172,11 +175,22 @@ a:hover {
 }
 
 .tu-profile-logout {
-  color: var(--tu-red);
+  color: var(--tu-danger);
 }
 
 .tu-profile-logout i {
-  color: var(--tu-red);
+  color: var(--tu-danger);
+}
+
+.tu-profile-logout:hover,
+.tu-profile-logout:focus {
+  background: var(--tu-danger-soft);
+  color: var(--tu-danger);
+}
+
+.tu-profile-logout:hover i,
+.tu-profile-logout:focus i {
+  color: var(--tu-danger);
 }
 
 /* Minimalist Button System (Red / Yellow / White) */
@@ -229,9 +243,10 @@ a:hover {
 .btn-warning,
 .tu-btn-yellow {
   background-color: var(--tu-yellow);
-  border-color: var(--tu-yellow-hover);
-  color: var(--tu-ink);
+  border-color: var(--tu-yellow);
+  color: #ffffff;
   font-weight: 600;
+  box-shadow: 0 1px 2px rgba(16, 185, 129, 0.22);
 }
 
 .btn-warning:hover,
@@ -239,8 +254,8 @@ a:hover {
 .tu-btn-yellow:hover,
 .tu-btn-yellow:focus {
   background-color: var(--tu-yellow-hover);
-  border-color: #ca8a04;
-  color: var(--tu-ink);
+  border-color: var(--tu-yellow-hover);
+  color: #ffffff;
 }
 
 .btn-outline-dark,
@@ -303,8 +318,8 @@ a:hover {
 /* Minimalist Editorial Hero (White Surface + Red & Yellow Accents) */
 .tu-hero {
   background:
-    radial-gradient(circle at 96% 8%, rgba(250, 204, 21, 0.16), transparent 34%),
-    radial-gradient(circle at 75% 95%, rgba(220, 38, 38, 0.06), transparent 40%),
+    radial-gradient(circle at 96% 8%, rgba(16, 185, 129, 0.14), transparent 36%),
+    radial-gradient(circle at 75% 95%, rgba(19, 78, 74, 0.07), transparent 42%),
     #ffffff;
   border: 1px solid var(--tu-border-soft);
   border-top: 3px solid var(--tu-red);
@@ -562,23 +577,23 @@ a:hover {
 }
 
 .tu-status-pending {
-  background: var(--tu-yellow-soft);
-  color: var(--tu-yellow-ink);
+  background: #fefce8;
+  color: #854d0e;
   border: 1px solid #fde047;
 }
 
 .tu-status-accepted,
 .tu-status-open {
   background: var(--tu-red-soft);
-  color: var(--tu-red-hover);
+  color: var(--tu-red);
   border: 1px solid var(--tu-red-border);
 }
 
 .tu-status-completed,
 .tu-status-approved {
-  background: #f0fdf4;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
 }
 
 .tu-status-cancelled,
@@ -649,7 +664,7 @@ a:hover {
 }
 
 .tu-star-btn.is-active {
-  color: var(--tu-yellow-hover);
+  color: #f59e0b;
 }
 
 /* File Dropzone */

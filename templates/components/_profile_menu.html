@@ -10,7 +10,7 @@
       {{ user.first_name|slice:":1"|default:user.username|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}
     </span>
     <span class="d-none d-sm-inline fw-semibold">{{ user.username }}</span>
-    <span class="badge rounded-pill bg-white text-danger fw-semibold d-none d-md-inline" style="font-size: 0.7rem;">
+    <span class="badge rounded-pill bg-white fw-semibold d-none d-md-inline" style="font-size: 0.7rem; color: var(--tu-red);">
       {{ user.get_role_display }}
     </span>
   </button>
