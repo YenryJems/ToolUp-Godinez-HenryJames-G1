@@ -51,7 +51,7 @@
               <input type="hidden" name="action" value="accept">
               <button type="submit" class="btn btn-dark w-100">Accept Booking</button>
             </form>
-            <form method="post">
+            <form method="post" data-confirm="Decline this client booking request?">
               {% csrf_token %}
               <input type="hidden" name="action" value="decline">
               <button type="submit" class="btn tu-btn-ghost text-danger w-100">Decline Request</button>
@@ -62,7 +62,7 @@
               <input type="hidden" name="action" value="complete">
               <button type="submit" class="btn btn-warning w-100">Mark as Completed</button>
             </form>
-            <form method="post">
+            <form method="post" data-confirm="Cancel this service booking?">
               {% csrf_token %}
               <input type="hidden" name="action" value="cancel">
               <button type="submit" class="btn tu-btn-ghost text-danger w-100">Cancel Booking</button>
@@ -72,7 +72,7 @@
           {% endif %}
         {% elif user.is_client %}
           {% if booking.status == "PENDING" or booking.status == "ACCEPTED" %}
-            <form method="post">
+            <form method="post" data-confirm="Cancel this service booking?">
               {% csrf_token %}
               <input type="hidden" name="action" value="cancel">
               <button type="submit" class="btn tu-btn-ghost text-danger w-100">Cancel Booking</button>

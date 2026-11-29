@@ -212,11 +212,50 @@
     });
   }
 
+  /* 6. Lightweight Confirmation Prompts for Destructive Actions */
+  function initConfirmActions() {
+    document.querySelectorAll("form[data-confirm]").forEach((form) => {
+      form.addEventListener("submit", (e) => {
+        const msg = form.dataset.confirm || "Are you sure you want to continue?";
+        if (!window.confirm(msg)) {
+          e.preventDefault();
+        }
+      });
+    });
+  }
+
+  /* 7. Password Show/Hide Eye Toggle on Auth Forms */
+  function initPasswordToggles() {
+    document.querySelectorAll("input[type='password']").forEach((input) => {
+      if (input.dataset.toggleBound) return;
+      input.dataset.toggleBound = "1";
+
+      const wrapper = document.createElement("div");
+      wrapper.className = "input-group";
+      input.parentNode.insertBefore(wrapper, input);
+      wrapper.appendChild(input);
+
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.className = "btn tu-btn-ghost border-start-0";
+      toggleBtn.setAttribute("aria-label", "Toggle password visibility");
+      toggleBtn.innerHTML = '<i class="bi bi-eye"></i>';
+      toggleBtn.addEventListener("click", () => {
+        const isHidden = input.type === "password";
+        input.type = isHidden ? "text" : "password";
+        toggleBtn.innerHTML = isHidden ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+      });
+      wrapper.appendChild(toggleBtn);
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     initLiveDirectory();
     initLiveSlotPicker();
     initStarPicker();
     initUploadDropzone();
     initSubmitGuards();
+    initConfirmActions();
+    initPasswordToggles();
   });
 })();

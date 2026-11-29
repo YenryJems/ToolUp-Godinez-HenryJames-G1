@@ -37,7 +37,7 @@
             <input type="hidden" name="next" value="dashboard">
             <button type="submit" class="btn btn-dark btn-sm">Accept</button>
           </form>
-          <form method="post" action="{% url 'booking_detail' booking.id %}" class="d-inline">
+          <form method="post" action="{% url 'booking_detail' booking.id %}" class="d-inline" data-confirm="Decline this client booking request?">
             {% csrf_token %}
             <input type="hidden" name="action" value="decline">
             <input type="hidden" name="next" value="dashboard">
@@ -55,7 +55,7 @@
         {% if booking.status == "COMPLETED" and not booking.has_review %}
           <a href="{% url 'review_create' booking.id %}" class="btn btn-warning btn-sm">Review</a>
         {% elif booking.status == "PENDING" or booking.status == "ACCEPTED" %}
-          <form method="post" action="{% url 'booking_detail' booking.id %}" class="d-inline">
+          <form method="post" action="{% url 'booking_detail' booking.id %}" class="d-inline" data-confirm="Cancel this service booking?">
             {% csrf_token %}
             <input type="hidden" name="action" value="cancel">
             <input type="hidden" name="next" value="dashboard">

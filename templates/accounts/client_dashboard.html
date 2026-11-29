@@ -85,4 +85,63 @@
     </div>
   {% endif %}
 </div>
+
+<div class="tu-card overflow-hidden mt-4">
+  <div class="p-3 p-md-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <h2 class="h6 fw-bold mb-0">My Cebu Map Jobs &amp; Provider Requests</h2>
+      <div class="small text-muted">Manage work pins registered on the Cebu City map and review incoming provider requests.</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'client_detail' user.pk %}" class="btn tu-btn-ghost btn-sm">My Public Profile</a>
+      <a href="{% url 'cebu_map' %}" class="btn btn-warning btn-sm">
+        <i class="bi bi-geo-alt-fill me-1"></i>Open Cebu Map
+      </a>
+    </div>
+  </div>
+
+  {% if client_map_jobs %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Job &amp; Location</th>
+            <th>Category</th>
+            <th>Workforce</th>
+            <th>Lock</th>
+            <th>Requests</th>
+            <th class="text-end">Manage</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for job in client_map_jobs %}
+            <tr>
+              <td>
+                <div class="fw-semibold text-dark">{{ job.title }}</div>
+                <div class="small text-muted"><i class="bi bi-geo-alt text-danger me-1"></i>Brgy. {{ job.barangay }}</div>
+              </td>
+              <td><span class="badge bg-light text-dark border fw-medium">{{ job.category.name }}</span></td>
+              <td class="small">{{ job.workforce_needed }} needed</td>
+              <td>
+                {% if job.is_locked %}
+                  <span class="tu-status tu-status-missing"><i class="bi bi-lock-fill"></i>Locked</span>
+                {% else %}
+                  <span class="tu-status tu-status-open"><i class="bi bi-unlock-fill"></i>Open</span>
+                {% endif %}
+              </td>
+              <td class="small text-muted">{{ job.requests.all|length }} request{{ job.requests.all|length|pluralize }}</td>
+              <td class="text-end">
+                <a href="{% url 'cebu_map' %}" class="btn tu-btn-ghost btn-sm">Inspect on Map</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-4">
+      {% include "components/_empty_state.html" with icon="bi-geo-alt" title="No Map Jobs Registered Yet" message="Drop a pin anywhere in Cebu City on the Job Map to request verified Service Providers." cta_url="cebu_map" cta_label="Post Job on Map" %}
+    </div>
+  {% endif %}
+</div>
 {% endblock %}
