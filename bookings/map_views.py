@@ -222,8 +222,8 @@ def query_filtered_jobs(request) -> list[dict]:
     return [serialize_job_post(job, request.user) for job in qs]
 
 
-class CebuMapView(TemplateView):
-    """75|25 interactive Cebu City GTA6-style map & job board for all ToolUp roles."""
+class CebuMapView(LoginRequiredMixin, TemplateView):
+    """75|25 interactive Cebu City GTA6-style map & job board for authenticated ToolUp roles."""
 
     template_name = "bookings/cebu_map.html"
 
@@ -284,7 +284,7 @@ class CebuMapView(TemplateView):
         return context
 
 
-class MapJobsApiView(View):
+class MapJobsApiView(LoginRequiredMixin, View):
     """JSON endpoint returning live filtered Cebu City job pins for the map and 25% drawer."""
 
     http_method_names = ["get"]

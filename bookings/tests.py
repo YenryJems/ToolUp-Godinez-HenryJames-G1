@@ -274,10 +274,11 @@ class CebuMapViewsAndWorkflowTests(TestCase):
         create_url = reverse("map_job_create")
         api_url = reverse("map_jobs_api")
 
-        # Guest can load map in read-only mode
+        # Unauthenticated guests are redirected to login (every core feature view requires login)
         guest_resp = self.client.get(map_url)
-        self.assertEqual(guest_resp.status_code, 200)
-        self.assertContains(guest_resp, "Cebu City Live Map")
+        self.assertEqual(guest_resp.status_code, 302)
+        self.assertIn(reverse("accounts:login"), guest_resp.url)
+        self.assertEqual(self.client.get(api_url).status_code, 302)
 
         # Provider cannot post a client job (403)
         self.client.force_login(self.provider_user)
@@ -428,7 +429,14 @@ class CebuMapViewsAndWorkflowTests(TestCase):
     def test_client_public_profile_hides_admin_and_admin_verifies_client(self) -> None:
         from django.core.files.uploadedfile import SimpleUploadedFile
 
-        # Client public profile renders (200); Admin & Service Provider return 404
+        # Unauthenticated guests are redirected to login
+        self.assertEqual(
+            self.client.get(reverse("client_detail", args=[self.client_user.pk])).status_code,
+            302,
+        )
+
+        # Authenticated user: Client profile renders (200); Admin & Service Provider return 404
+        self.client.force_login(self.provider_user)
         self.assertEqual(
             self.client.get(reverse("client_detail", args=[self.client_user.pk])).status_code,
             200,
