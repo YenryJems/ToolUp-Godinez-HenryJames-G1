@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Avg, Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
@@ -71,9 +72,10 @@ class RegisterView(CreateView):
         return super().dispatch(request, *args, **kwargs)
 
     def form_valid(self, form):
-        response = super().form_valid(form)
-        if self.object.role == CustomUser.Role.TECHNICIAN:
-            ensure_technician_profile(self.object)
+        with transaction.atomic():
+            response = super().form_valid(form)
+            if self.object.role == CustomUser.Role.TECHNICIAN:
+                ensure_technician_profile(self.object)
         messages.success(
             self.request,
             "Account created successfully! Please log in with your new credentials.",
