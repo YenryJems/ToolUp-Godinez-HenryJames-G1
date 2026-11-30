@@ -38,6 +38,17 @@ class LiveDirectoryPartialTests(TestCase):
         )
 
     def test_directory_partial_returns_component_without_full_page_shell(self) -> None:
+        # Unauthenticated guest is redirected to login
+        guest_resp = self.client.get(reverse("directory"), {"q": "faucet", "partial": "1"})
+        self.assertEqual(guest_resp.status_code, 302)
+
+        client_user = CustomUser.objects.create_user(
+            username="partial_client",
+            email="partial.client@example.com",
+            password="StrongPassword123!",
+            role=CustomUser.Role.CLIENT,
+        )
+        self.client.force_login(client_user)
         response = self.client.get(
             reverse("directory"),
             {"q": "faucet", "partial": "1"},

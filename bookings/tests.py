@@ -274,10 +274,11 @@ class CebuMapViewsAndWorkflowTests(TestCase):
         create_url = reverse("map_job_create")
         api_url = reverse("map_jobs_api")
 
-        # Guest can load map in read-only mode
+        # Unauthenticated guests are redirected to login (every core feature view requires login)
         guest_resp = self.client.get(map_url)
-        self.assertEqual(guest_resp.status_code, 200)
-        self.assertContains(guest_resp, "Cebu City Live Map")
+        self.assertEqual(guest_resp.status_code, 302)
+        self.assertIn(reverse("accounts:login"), guest_resp.url)
+        self.assertEqual(self.client.get(api_url).status_code, 302)
 
         # Provider cannot post a client job (403)
         self.client.force_login(self.provider_user)
@@ -428,7 +429,14 @@ class CebuMapViewsAndWorkflowTests(TestCase):
     def test_client_public_profile_hides_admin_and_admin_verifies_client(self) -> None:
         from django.core.files.uploadedfile import SimpleUploadedFile
 
-        # Client public profile renders (200); Admin & Service Provider return 404
+        # Unauthenticated guests are redirected to login
+        self.assertEqual(
+            self.client.get(reverse("client_detail", args=[self.client_user.pk])).status_code,
+            302,
+        )
+
+        # Authenticated user: Client profile renders (200); Admin & Service Provider return 404
+        self.client.force_login(self.provider_user)
         self.assertEqual(
             self.client.get(reverse("client_detail", args=[self.client_user.pk])).status_code,
             200,
@@ -472,3 +480,270 @@ class CebuMapViewsAndWorkflowTests(TestCase):
         )
         self.other_client.refresh_from_db()
         self.assertTrue(self.other_client.is_verified)
+
+
+class PD3HardeningSecurityAndIntegrityTests(TestCase):
+    """PD3 hardening test suite covering validation, access control, IDOR, XSS, and integrity."""
+
+    def setUp(self) -> None:
+        self.category = ServiceCategory.objects.create(
+            name="Plumbing",
+            slug="plumbing",
+            description="Pipe leaks and drains",
+        )
+        self.client_user = CustomUser.objects.create_user(
+            username="pd3_client",
+            email="pd3.client@example.com",
+            password="StrongPassword123!",
+            first_name="Clara",
+            last_name="Reyes",
+            role=CustomUser.Role.CLIENT,
+        )
+        self.other_client = CustomUser.objects.create_user(
+            username="pd3_other_client",
+            email="pd3.other@example.com",
+            password="StrongPassword123!",
+            first_name="Marco",
+            last_name="Tan",
+            role=CustomUser.Role.CLIENT,
+        )
+        self.provider_user = CustomUser.objects.create_user(
+            username="pd3_provider",
+            email="pd3.provider@example.com",
+            password="StrongPassword123!",
+            first_name="Mateo",
+            last_name="Lim",
+            role=CustomUser.Role.TECHNICIAN,
+            is_verified=True,
+        )
+        self.admin_user = CustomUser.objects.create_user(
+            username="pd3_admin",
+            email="pd3.admin@example.com",
+            password="StrongPassword123!",
+            first_name="Admin",
+            last_name="Mod",
+            role=CustomUser.Role.ADMIN,
+        )
+        self.tech_profile = TechnicianProfile.objects.create(
+            user=self.provider_user,
+            category=self.category,
+            barangay="Lahug",
+            bio="Licensed Cebu City plumber.",
+            hourly_rate=Decimal("450.00"),
+            is_verified=True,
+            is_accepting_bookings=True,
+        )
+        self.tomorrow = timezone.localdate() + timedelta(days=1)
+
+    def test_pd3_valid_booking_submission_redirects_after_post(self) -> None:
+        self.client.force_login(self.client_user)
+        resp = self.client.post(
+            reverse("booking_create", args=[self.tech_profile.pk]),
+            {
+                "service_date": self.tomorrow.isoformat(),
+                "time_slot": "08:00-10:00",
+                "barangay": "Lahug",
+                "service_address": "12 Salinas Drive",
+                "issue_description": "Leaking kitchen sink pipe.",
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+        booking = Booking.objects.get(client=self.client_user, technician=self.tech_profile)
+        self.assertRedirects(resp, reverse("booking_detail", args=[booking.pk]))
+
+    def test_pd3_invalid_booking_past_date_and_bad_barangay_rejected(self) -> None:
+        self.client.force_login(self.client_user)
+        past_date = (timezone.localdate() - timedelta(days=2)).isoformat()
+        resp_past = self.client.post(
+            reverse("booking_create", args=[self.tech_profile.pk]),
+            {
+                "service_date": past_date,
+                "time_slot": "08:00-10:00",
+                "barangay": "Lahug",
+                "service_address": "12 Salinas Drive",
+                "issue_description": "Past date attempt.",
+            },
+        )
+        self.assertEqual(resp_past.status_code, 200)
+        self.assertContains(resp_past, "today or a future date")
+        self.assertEqual(Booking.objects.count(), 0)
+
+        resp_brgy = self.client.post(
+            reverse("booking_create", args=[self.tech_profile.pk]),
+            {
+                "service_date": self.tomorrow.isoformat(),
+                "time_slot": "08:00-10:00",
+                "barangay": "Makati City",
+                "service_address": "Outside Cebu",
+                "issue_description": "Invalid barangay attempt.",
+            },
+        )
+        self.assertEqual(resp_brgy.status_code, 200)
+        self.assertContains(resp_brgy, "valid Cebu City barangay")
+        self.assertEqual(Booking.objects.count(), 0)
+
+    def test_pd3_double_booking_same_slot_blocked_by_constraint(self) -> None:
+        Booking.objects.create(
+            client=self.client_user,
+            technician=self.tech_profile,
+            service_date=self.tomorrow,
+            time_slot="10:00-12:00",
+            service_address="12 Salinas Drive, Lahug",
+            issue_description="Initial booking.",
+            status=Booking.Status.PENDING,
+        )
+        self.client.force_login(self.other_client)
+        resp = self.client.post(
+            reverse("booking_create", args=[self.tech_profile.pk]),
+            {
+                "service_date": self.tomorrow.isoformat(),
+                "time_slot": "10:00-12:00",
+                "barangay": "Lahug",
+                "service_address": "99 Gorordo Ave",
+                "issue_description": "Double booking attempt.",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "already booked")
+        self.assertEqual(Booking.objects.count(), 1)
+
+    def test_pd3_login_required_on_all_core_feature_views(self) -> None:
+        protected_urls = [
+            reverse("directory"),
+            reverse("cebu_map"),
+            reverse("map_jobs_api"),
+            reverse("technician_detail", args=[self.tech_profile.pk]),
+            reverse("client_detail", args=[self.client_user.pk]),
+            reverse("booking_create", args=[self.tech_profile.pk]),
+            reverse("technician_profile_edit"),
+            reverse("technician_verification"),
+            reverse("accounts:client_verification"),
+            reverse("admin_verification_queue"),
+            reverse("accounts:dashboard"),
+            reverse("accounts:profile"),
+        ]
+        for url in protected_urls:
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 302, f"Expected login redirect for {url}")
+            self.assertIn(reverse("accounts:login"), resp.url)
+
+    def test_pd3_idor_blocked_for_other_users_booking_and_profile(self) -> None:
+        booking = Booking.objects.create(
+            client=self.client_user,
+            technician=self.tech_profile,
+            service_date=self.tomorrow,
+            time_slot="13:00-15:00",
+            service_address="12 Salinas Drive, Lahug",
+            issue_description="Private booking.",
+            status=Booking.Status.PENDING,
+        )
+        self.client.force_login(self.other_client)
+        self.assertEqual(
+            self.client.get(reverse("booking_detail", args=[booking.pk])).status_code, 403
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse("booking_detail", args=[booking.pk]),
+                {"action": "cancel"},
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.get(
+                reverse("accounts:profile_by_id", args=[self.client_user.pk])
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.get(
+                reverse("accounts:profile_edit_by_id", args=[self.client_user.pk])
+            ).status_code,
+            403,
+        )
+
+    def test_pd3_role_restriction_blocks_provider_from_directory_and_booking_creation(self) -> None:
+        self.client.force_login(self.provider_user)
+        self.assertEqual(self.client.get(reverse("directory")).status_code, 403)
+        self.assertEqual(
+            self.client.get(reverse("booking_create", args=[self.tech_profile.pk])).status_code,
+            403,
+        )
+        self.assertEqual(self.client.get(reverse("admin_verification_queue")).status_code, 403)
+
+    def test_pd3_post_only_state_changes_reject_get_requests(self) -> None:
+        self.client.force_login(self.admin_user)
+        self.assertEqual(
+            self.client.get(
+                reverse("accounts:admin_toggle_user", args=[self.client_user.pk])
+            ).status_code,
+            405,
+        )
+        self.client.force_login(self.client_user)
+        self.assertEqual(self.client.get(reverse("map_job_create")).status_code, 405)
+
+    def test_pd3_invalid_ids_and_unknown_urls_render_custom_404(self) -> None:
+        from django.test import override_settings
+
+        self.client.force_login(self.client_user)
+        self.assertEqual(self.client.get(reverse("booking_detail", args=[999999])).status_code, 404)
+        self.assertEqual(
+            self.client.get(reverse("technician_detail", args=[999999])).status_code, 404
+        )
+        self.assertEqual(self.client.get(reverse("client_detail", args=[999999])).status_code, 404)
+
+        # Tampered non-numeric POST ID on Admin Verification Queue returns 404 instead of 500
+        self.client.force_login(self.admin_user)
+        bad_doc_resp = self.client.post(
+            reverse("admin_verification_queue"),
+            {"action": "approve_doc", "doc_id": "not-an-int"},
+        )
+        self.assertEqual(bad_doc_resp.status_code, 404)
+
+        with override_settings(DEBUG=False, ALLOWED_HOSTS=["testserver", "127.0.0.1"]):
+            resp_404 = self.client.get("/this-route-does-not-exist-pd3/")
+            self.assertEqual(resp_404.status_code, 404)
+            self.assertContains(resp_404, "Page Not Found", status_code=404)
+
+    def test_pd3_map_json_script_escapes_script_injection_without_safe(self) -> None:
+        JobPost.objects.create(
+            client=self.client_user,
+            category=self.category,
+            title="</script><script>alert('xss')</script>",
+            description="Test XSS escaping in map JSON.",
+            workforce_needed=1,
+            barangay="Lahug",
+            address="12 Salinas Drive",
+            latitude=Decimal("10.329200"),
+            longitude=Decimal("123.901200"),
+            status=JobPost.Status.OPEN,
+        )
+        self.client.force_login(self.client_user)
+        resp = self.client.get(reverse("cebu_map"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertNotContains(resp, "</script><script>alert('xss')</script>")
+        self.assertContains(resp, "\\u003C/script\\u003E")
+
+    def test_pd3_standard_features_registration_login_dashboard_profile_work(self) -> None:
+        reg_resp = self.client.post(
+            reverse("accounts:register"),
+            {
+                "username": "pd3_new_homeowner",
+                "first_name": "Elena",
+                "last_name": "Cruz",
+                "email": "elena.cruz@example.com",
+                "role": CustomUser.Role.CLIENT,
+                "contact_number": "09171234567",
+                "password1": "StrongPassword123!",
+                "password2": "StrongPassword123!",
+            },
+        )
+        self.assertRedirects(reg_resp, reverse("accounts:login"))
+        login_resp = self.client.post(
+            reverse("accounts:login"),
+            {"username": "pd3_new_homeowner", "password": "StrongPassword123!"},
+            follow=True,
+        )
+        self.assertRedirects(login_resp, reverse("accounts:client_dashboard"))
+        self.assertEqual(self.client.get(reverse("accounts:profile")).status_code, 200)
+        logout_resp = self.client.post(reverse("accounts:logout"))
+        self.assertEqual(logout_resp.status_code, 302)

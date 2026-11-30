@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
@@ -39,8 +40,8 @@ from technicians.storage import (
 )
 
 
-class TechnicianPublicProfileView(TemplateView):
-    """Public profile view displaying a verified technician's bio, slots, and reviews."""
+class TechnicianPublicProfileView(LoginRequiredMixin, TemplateView):
+    """Authenticated profile view displaying a verified technician's bio, slots, and reviews."""
 
     template_name = "technicians/profile_detail.html"
 
@@ -133,19 +134,22 @@ class TechnicianServiceOptionsView(TechnicianRequiredMixin, TemplateView):
             messages.error(request, "Please enter a trade bio describing the issues you handle.")
             return self.get(request, *args, **kwargs)
 
-        profile.category = category
-        profile.barangay = barangay
-        profile.hourly_rate = rate
-        profile.bio = bio
-        profile.is_accepting_bookings = is_accepting
-        profile.save(
-            update_fields=["category", "barangay", "hourly_rate", "bio", "is_accepting_bookings"]
-        )
-        extra_slugs = [
-            s.strip() for s in request.POST.getlist("specialties") if s.strip() and s.strip() != category.slug
-        ]
-        extra_cats = list(ServiceCategory.objects.filter(slug__in=extra_slugs))
-        profile.specialties.set(extra_cats)
+        with transaction.atomic():
+            profile.category = category
+            profile.barangay = barangay
+            profile.hourly_rate = rate
+            profile.bio = bio
+            profile.is_accepting_bookings = is_accepting
+            profile.save(
+                update_fields=["category", "barangay", "hourly_rate", "bio", "is_accepting_bookings"]
+            )
+            extra_slugs = [
+                s.strip()
+                for s in request.POST.getlist("specialties")
+                if s.strip() and s.strip() != category.slug
+            ]
+            extra_cats = list(ServiceCategory.objects.filter(slug__in=extra_slugs))
+            profile.specialties.set(extra_cats)
         messages.success(request, "Your service options and specialties have been saved.")
         return redirect("technician_profile_edit")
 
@@ -250,11 +254,19 @@ class AdminVerificationQueueView(AdminRequiredMixin, TemplateView):
         context["client_readiness_list"] = build_client_readiness_list()
         return context
 
+    @staticmethod
+    def _get_object_or_404_int(model, raw_pk, **extra):
+        try:
+            pk = int(raw_pk)
+        except (TypeError, ValueError) as exc:
+            raise Http404("Invalid identifier.") from exc
+        return get_object_or_404(model, pk=pk, **extra)
+
     def post(self, request, *args, **kwargs):
         action = request.POST.get("action", "").strip()
 
         if action == "approve_doc":
-            doc = get_object_or_404(VerificationDocument, pk=request.POST.get("doc_id"))
+            doc = self._get_object_or_404_int(VerificationDocument, request.POST.get("doc_id"))
             doc.status = VerificationDocument.Status.APPROVED
             doc.rejection_reason = ""
             doc.save(update_fields=["status", "rejection_reason"])
@@ -264,7 +276,7 @@ class AdminVerificationQueueView(AdminRequiredMixin, TemplateView):
             )
 
         elif action == "reject_doc":
-            doc = get_object_or_404(VerificationDocument, pk=request.POST.get("doc_id"))
+            doc = self._get_object_or_404_int(VerificationDocument, request.POST.get("doc_id"))
             reason = request.POST.get("rejection_reason", "").strip()
             if not reason:
                 messages.error(request, "A rejection reason is required when rejecting a document.")
@@ -277,7 +289,7 @@ class AdminVerificationQueueView(AdminRequiredMixin, TemplateView):
             )
 
         elif action == "verify_technician":
-            tech = get_object_or_404(TechnicianProfile, pk=request.POST.get("tech_id"))
+            tech = self._get_object_or_404_int(TechnicianProfile, request.POST.get("tech_id"))
             approved_types = set(
                 tech.verification_documents.filter(
                     status=VerificationDocument.Status.APPROVED
@@ -290,17 +302,18 @@ class AdminVerificationQueueView(AdminRequiredMixin, TemplateView):
                     "All three required documents must be APPROVED before verifying this service provider.",
                 )
                 return redirect("admin_verification_queue")
-            tech.is_verified = True
-            tech.save(update_fields=["is_verified"])
-            if not tech.user.is_verified:
-                tech.user.is_verified = True
-                tech.user.save(update_fields=["is_verified"])
+            with transaction.atomic():
+                tech.is_verified = True
+                tech.save(update_fields=["is_verified"])
+                if not tech.user.is_verified:
+                    tech.user.is_verified = True
+                    tech.user.save(update_fields=["is_verified"])
             messages.success(request, f"{tech} is now verified and listed in the directory.")
 
         elif action == "verify_client":
-            client_user = get_object_or_404(
+            client_user = self._get_object_or_404_int(
                 CustomUser,
-                pk=request.POST.get("client_id"),
+                request.POST.get("client_id"),
                 role=CustomUser.Role.CLIENT,
             )
             approved_types = set(
@@ -327,9 +340,9 @@ class AdminVerificationQueueView(AdminRequiredMixin, TemplateView):
             )
 
         elif action == "revoke_client":
-            client_user = get_object_or_404(
+            client_user = self._get_object_or_404_int(
                 CustomUser,
-                pk=request.POST.get("client_id"),
+                request.POST.get("client_id"),
                 role=CustomUser.Role.CLIENT,
             )
             client_user.is_verified = False

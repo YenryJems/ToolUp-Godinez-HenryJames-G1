@@ -364,7 +364,7 @@
 
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script id="tu-initial-jobs" type="application/json">{{ initial_jobs_json|safe }}</script>
-  <script id="tu-barangay-coords" type="application/json">{{ barangay_coords_json|safe }}</script>
+  {{ initial_jobs|json_script:"tu-initial-jobs" }}
+  {{ barangay_coords|json_script:"tu-barangay-coords" }}
   <script src="{% static 'js/cebu_map.js' %}?v=map8"></script>
 {% endblock %}
