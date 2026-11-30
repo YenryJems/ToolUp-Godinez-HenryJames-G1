@@ -59,7 +59,7 @@ Built with a **Natural Trust** UI (`#F4F7F5` / `#134E4A` / `#10B981`), ToolUp co
 - **Database & Storage**: PostgreSQL on **Supabase** (automatic local SQLite fallback for offline dev & unit tests) + **Supabase Storage** private bucket
 - **Frontend**: Django MVT Templates, Bootstrap 5.3, Custom Natural Trust CSS (`static/css/custom.css`), Vanilla ES6 JavaScript (`static/js/app.js`, `static/js/cebu_map.js`)
 - **Mapping & Geocoding**: MapLibre GL JS + OpenFreeMap vector styles (`liberty`, `positron`) + keyless ArcGIS reverse geocoding
-- **Quality & Tooling**: Ruff (`0.17.6`), Coverage (`7.17.5`), Django `TestCase` suite (38 tests)
+- **Quality & Tooling**: Ruff (`0.17.6`), Coverage (`7.17.5`, 91% total coverage), Django `TestCase` suite (48 tests)
 
 ---
 
@@ -123,7 +123,7 @@ ruff check .
 # Django system checks
 python manage.py check
 
-# Full test suite (38 tests)
+# Full test suite (48 tests)
 python manage.py test
 ```
 
