@@ -1,6 +1,5 @@
 """Interactive Cebu City 75|25 job map views and JSON endpoints."""
 
-import json
 from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
@@ -242,18 +241,21 @@ class CebuMapView(TemplateView):
             "lat": CEBU_CITY_CENTER[0],
             "lng": CEBU_CITY_CENTER[1],
         }
-        context["barangay_coords_json"] = json.dumps(
-            {name: {"lat": coords[0], "lng": coords[1]} for name, coords in CEBU_BARANGAY_COORDS.items()}
-        )
-        context["initial_jobs_json"] = json.dumps(jobs)
+        context["barangay_coords"] = {
+            name: {"lat": coords[0], "lng": coords[1]}
+            for name, coords in CEBU_BARANGAY_COORDS.items()
+        }
+        context["initial_jobs"] = jobs
         context["initial_jobs_count"] = len(jobs)
 
         if role_mode == "admin":
             providers = TechnicianProfile.objects.select_related("user", "category").order_by(
                 "-is_verified", "user__first_name"
             )
-            clients = CustomUser.objects.filter(role=CustomUser.Role.CLIENT).order_by(
-                "-is_verified", "first_name", "username"
+            clients = (
+                CustomUser.objects.filter(role=CustomUser.Role.CLIENT)
+                .annotate(annotated_job_count=Count("job_posts"))
+                .order_by("-is_verified", "first_name", "username")
             )
             context["admin_providers"] = [
                 {
@@ -273,7 +275,7 @@ class CebuMapView(TemplateView):
                     "username": c.username,
                     "barangay": c.barangay or "Cebu City",
                     "is_verified": c.is_verified,
-                    "job_count": c.job_posts.count(),
+                    "job_count": c.annotated_job_count,
                     "profile_url": reverse("client_detail", args=[c.pk]),
                 }
                 for c in clients
@@ -487,7 +489,8 @@ class MapJobRequestDecisionView(ClientRequiredMixin, View):
             messages.error(request, msg)
             return redirect("cebu_map")
 
-        job_request.save(update_fields=["status"])
+        with transaction.atomic():
+            job_request.save(update_fields=["status"])
         job = (
             JobPost.objects.select_related("client", "category")
             .prefetch_related("requests__provider__technician_profile__category")
