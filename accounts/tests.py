@@ -446,6 +446,12 @@ class ToolUpUIRoutesTests(TestCase):
         self.assertEqual(home_resp.status_code, 200)
         self.assertContains(home_resp, "Quick Service Provider Search")
 
+        # Directory requires login (redirects guests to login page)
+        guest_dir_resp = self.client.get(reverse("directory"))
+        self.assertEqual(guest_dir_resp.status_code, 302)
+        self.assertIn(reverse("accounts:login"), guest_dir_resp.url)
+
+        self.client.force_login(self.client_user)
         dir_resp = self.client.get(reverse("directory"))
         self.assertEqual(dir_resp.status_code, 200)
         self.assertContains(dir_resp, "Mateo Villanueva")
@@ -463,18 +469,18 @@ class ToolUpUIRoutesTests(TestCase):
         self.assertContains(empty_resp, "No Verified Service Providers Match Your Filters")
 
     def test_technician_public_profile_renders_and_hides_unverified(self) -> None:
+        # Unauthenticated guests are redirected to login
+        guest_resp = self.client.get(reverse("technician_detail", args=[self.tech_profile.pk]))
+        self.assertEqual(guest_resp.status_code, 302)
+        self.assertIn(reverse("accounts:login"), guest_resp.url)
+
+        # Authenticated client sees verified profile (200) and gets 404 on unverified profile
+        self.client.force_login(self.client_user)
         resp = self.client.get(reverse("technician_detail", args=[self.tech_profile.pk]))
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Mateo Villanueva")
         self.assertContains(resp, "08:00 AM - 10:00 AM")
 
-        unverified_resp = self.client.get(
-            reverse("technician_detail", args=[self.unverified_profile.pk])
-        )
-        self.assertEqual(unverified_resp.status_code, 404)
-
-        # Unrelated client still gets 404 on unverified profile
-        self.client.force_login(self.client_user)
         self.assertEqual(
             self.client.get(
                 reverse("technician_detail", args=[self.unverified_profile.pk])

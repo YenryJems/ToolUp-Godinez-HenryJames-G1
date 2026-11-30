@@ -361,8 +361,8 @@ class ProfileUpdateView(OwnProfileMixin, UpdateView):
         return super().form_invalid(form)
 
 
-class ClientPublicProfileView(TemplateView):
-    """Viewable public profile for Cebu City Clients (Admins have no public profile)."""
+class ClientPublicProfileView(LoginRequiredMixin, TemplateView):
+    """Authenticated profile view for Cebu City Clients (Admins have no public profile)."""
 
     template_name = "accounts/client_public_profile.html"
 

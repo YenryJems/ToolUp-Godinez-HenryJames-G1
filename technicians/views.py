@@ -40,8 +40,8 @@ from technicians.storage import (
 )
 
 
-class TechnicianPublicProfileView(TemplateView):
-    """Public profile view displaying a verified technician's bio, slots, and reviews."""
+class TechnicianPublicProfileView(LoginRequiredMixin, TemplateView):
+    """Authenticated profile view displaying a verified technician's bio, slots, and reviews."""
 
     template_name = "technicians/profile_detail.html"
 
