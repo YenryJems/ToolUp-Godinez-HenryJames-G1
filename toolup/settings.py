@@ -43,9 +43,10 @@ else:
     # Ignore unrelated host/IDE DEBUG values (e.g., DEBUG=release)
     DEBUG = True
 
-SECRET_KEY = os.environ.get(
-    "SECRET_KEY",
-    "django-insecure-local-dev-only-change-in-env" if DEBUG else "",
+SECRET_KEY = (
+    os.environ.get("SECRET_KEY")
+    or os.environ.get("DJANGO_SECRET_KEY")
+    or ("django-insecure-local-dev-only-change-in-env" if DEBUG else "")
 )
 if not SECRET_KEY:
     raise ImproperlyConfigured("SECRET_KEY environment variable must be set when DEBUG is False.")
@@ -93,6 +94,7 @@ AUTH_USER_MODEL = "accounts.CustomUser"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -224,6 +226,7 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
+WHITENOISE_USE_FINDERS = True
 
 # Media uploads (e.g., technician verification documents)
 MEDIA_URL = "media/"
