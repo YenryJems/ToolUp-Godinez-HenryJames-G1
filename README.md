@@ -1,5 +1,8 @@
 # ToolUp — Verified Cebu City Service Provider Directory & Job Map
 
+**Live Deployment:** https://toolup-gamma.vercel.app/  
+**GitHub Repository:** https://github.com/YenryJems/ToolUp-Godinez-HenryJames-G1
+
 **ToolUp** is a Django 6 + PostgreSQL (Supabase) web application that connects **Cebu City Clients** with **Admin-verified Service Providers** across **12 local service specialties** and all **80 Cebu City barangays**.
 
 Built with a **Natural Trust** UI (`#F4F7F5` / `#134E4A` / `#10B981`), ToolUp combines an interactive **Cebu City Job Map** (OpenFreeMap + MapLibre GL JS), a **Verified Service Provider Directory**, a **Double-Booking-Protected Direct Booking Lifecycle**, **Dual-Role Credential Verification** backed by private **Supabase Storage**, and **Mutual 5-Star Ratings**.
@@ -46,7 +49,7 @@ Built with a **Natural Trust** UI (`#F4F7F5` / `#134E4A` / `#10B981`), ToolUp co
 
 | Role | Top Header Navigation | Access Boundaries |
 | :--- | :--- | :--- |
-| **Guest** | Home, Cebu Job Map, Service Providers | Browse map & verified directory; must sign in to post, request, or book. |
+| **Guest** | Home, Sign In, Register | View landing page, register, or sign in. All core feature views (`/map/`, `/directory/`, dashboards, profiles, bookings) require authentication (`LoginRequiredMixin`). |
 | **Client** | Client Dashboard, Cebu Job Map, Service Providers | Post map jobs, hire from `/directory/`, book slots, manage own bookings, upload Client verification docs. |
 | **Service Provider** | Provider Dashboard, Cebu Job Map, Client Bookings | Apply to map jobs, manage incoming Client bookings, edit multi-specialty profile, upload Provider verification docs. Blocked (`403 Forbidden`) from `/directory/`. |
 | **Admin** | Admin Dashboard, Cebu Job Map, Verification Queue | Search/filter/toggle user accounts, review dual-role verification documents, moderate map jobs. |
@@ -55,8 +58,8 @@ Built with a **Natural Trust** UI (`#F4F7F5` / `#134E4A` / `#10B981`), ToolUp co
 
 ## Tech Stack
 
-- **Backend**: Python 3.12+ (tested on 3.13), Django `6.1.3`, `psycopg[binary]` `3.3.9`
-- **Database & Storage**: PostgreSQL on **Supabase** (automatic local SQLite fallback for offline dev & unit tests) + **Supabase Storage** private bucket
+- **Backend**: Python 3.12+ (tested on 3.13), Django `6.1.3`, `psycopg[binary]` `3.3.9`, `whitenoise` `6.12.0`
+- **Hosting & Database**: **Vercel** (`@vercel/python` WSGI serverless runtime) + **Supabase PostgreSQL** (automatic local SQLite fallback for offline dev & unit tests) + **Supabase Storage** private bucket
 - **Frontend**: Django MVT Templates, Bootstrap 5.3, Custom Natural Trust CSS (`static/css/custom.css`), Vanilla ES6 JavaScript (`static/js/app.js`, `static/js/cebu_map.js`)
 - **Mapping & Geocoding**: MapLibre GL JS + OpenFreeMap vector styles (`liberty`, `positron`) + keyless ArcGIS reverse geocoding
 - **Quality & Tooling**: Ruff (`0.17.6`), Coverage (`7.17.5`, 91% total coverage), Django `TestCase` suite (48 tests)
@@ -114,6 +117,28 @@ Open `http://127.0.0.1:8000/` in your browser.
 
 ---
 
+## Production Deployment (Vercel + Supabase PostgreSQL)
+
+- **Live URL:** https://toolup-gamma.vercel.app/
+- **Production Branch:** `main`
+- **Database:** Hosted PostgreSQL on **Supabase** (`ap-southeast-1` Session Pooler)
+
+### Test Accounts (Live & Local)
+| Role | Username | Email | Password |
+| :--- | :--- | :--- | :--- |
+| **Admin** | `admin_demo` | `admin.demo@toolup.cebu.ph` | `ToolUpDemo2026!` |
+| **Service Provider** | `tech_demo` | `tech.demo@toolup.cebu.ph` | `ToolUpDemo2026!` |
+| **Client** | `client_demo` | `client.demo@toolup.cebu.ph` | `ToolUpDemo2026!` |
+
+### Deployment Steps Followed
+1. **Hosted Database Provisioning (Supabase):** Created a PostgreSQL project on Supabase, configured the IPv4-compatible Session Pooler connection (`port 5432`, `sslmode=require`), ran `python manage.py migrate` to apply all 28 migrations, and seeded baseline + Cebu City showcase data (`seed_test_accounts` and `seed_cebu_showcase`).
+2. **Production Packaging & WSGI Entrypoint:** Declared runtime dependencies (`Django==6.1.3`, `psycopg[binary]==3.3.9`, `whitenoise==6.12.0`) under PEP 621 `[project]` in `pyproject.toml` (and `requirements.txt`), exposed `app = application` in `toolup/wsgi.py`, and configured `vercel.json` to route all requests to `toolup/wsgi.py` on `python3.12`.
+3. **Static Files & Security Hardening:** Added `whitenoise.middleware.WhiteNoiseMiddleware` with `WHITENOISE_USE_FINDERS = True` in `toolup/settings.py` so CSS/JS/SVG assets serve cleanly under `DEBUG=False`, and enabled HTTPS proxy headers + secure session/CSRF cookies (`SECURE_PROXY_SSL_HEADER`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `X_FRAME_OPTIONS = "DENY"`).
+4. **Vercel Environment Variables:** Configured Production secrets strictly in Vercel Project Settings (never committed to Git): `SECRET_KEY`, `DJANGO_DEBUG=False`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `DB_ENGINE`, `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_PORT`, `DB_SSLMODE`, `SUPABASE_URL`, and `SUPABASE_STORAGE_BUCKET`.
+5. **Deploy & Live Verification:** Deployed `main` to Vercel without build cache, promoted the production build to `https://toolup-gamma.vercel.app/`, and verified HTTPS access, static assets, live Supabase data (43 verified providers across 12 specialties), Cebu City Job Map, role-based access control, and the custom `404` page.
+
+---
+
 ## Quality Checks, Linting & Testing
 
 ```powershell
@@ -140,7 +165,7 @@ python manage.py test
 | :--- | :--- |
 | `/` | Landing page |
 | `/map/` | Interactive Cebu City Job Map (75% Map \| 25% Job Rail) |
-| `/directory/` | Verified Service Provider Directory (Guests, Clients, Admins; `403` for Providers) |
+| `/directory/` | Verified Service Provider Directory (Authenticated Clients & Admins; `403` for Providers, login redirect for Guests) |
 | `/technicians/<id>/` | Public Service Provider Profile & Reviews |
 | `/clients/<id>/` | Public Client Profile & Reviews (`404` for Admins) |
 | `/accounts/dashboard/` | Role-aware redirect to Client, Provider, or Admin Dashboard |
